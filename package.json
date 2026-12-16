@@ -1,12 +1,15 @@
 {
   "name": "battle-plane",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "serve": "node tools/serve.mjs",
     "test:unit": "node --test \"unit/*.test.js\"",
-    "art": "node tools/art-convert.mjs"
+    "art": "node tools/art-convert.mjs",
+    "test": "playwright test",
+    "precache": "node tools/update-precache.mjs",
+    "release": "node tools/release.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

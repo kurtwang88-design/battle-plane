@@ -1,0 +1,53 @@
+// Bottom sheets: the grown-up's ✨ GM help, and settings.
+import { esc } from './ui.js';
+import { foe, me, sendHelp, cancelHelp, defaults, inGame, putAway } from './state.js';
+import { canSend, MAX_EXTRA_SHOTS } from './powerups.js';
+import { canSpeak } from './fx.js';
+
+const HELP = [
+  ['extraShots', 'pu-ammo', 'One more shot', 'Your allies send more ammunition.', `That's the most for one turn (${MAX_EXTRA_SHOTS})`],
+  ['spy', 'pu-spy', 'Airplane identified', 'Your spy shows one square of a plane. Never the head.', 'No plane trails left to find'],
+];
+const gm = {
+  html({ S }) {
+    const kid = foe(S);
+    const sent = HELP.flatMap(([kind, , title]) => Array.from({ length: kid.pending[kind] }, () =>
+      `<li>${title}<button data-act="unsend" data-kind="${kind}" aria-label="Cancel ${title}">✕</button></li>`));
+    return `<h2>Send help to ${esc(kid.name)}</h2>
+      <div class="tiles">${HELP.map(([kind, art, title, text, full]) => {
+    const ok = canSend(kind, me(S).planes, kid);
+    return `<button data-act="send" data-kind="${kind}" ${ok ? '' : 'disabled'}><img src="art/${art}.webp" alt=""><b>${title}</b><span>${ok ? text : full}</span></button>`;
+  }).join('')}</div>
+      <p class="note">${sent.length ? 'Arrives on the next turn:' : 'Help arrives at the start of the next turn.'}</p><ul>${sent.join('')}</ul>`;
+  },
+  act: {
+    send(app, el) { sendHelp(app.S, el.dataset.kind); app.commit(); app.sheet('gm'); },
+    unsend(app, el) { cancelHelp(app.S, el.dataset.kind); app.commit(); app.sheet('gm'); },
+  },
+};
+
+let sure = false;
+const row = (S, key, title) => `<button class="row" role="switch" data-act="toggle" data-key="${key}" aria-checked="${S.settings[key]}">${title}<i></i></button>`;
+const settings = {
+  open() { sure = false; },
+  html: ({ S, screen }) => `<h2>Settings</h2>
+    ${row(S, 'sound', 'Sound effects')}
+    ${canSpeak() ? row(S, 'speak', 'Speak results') : ''}
+    ${row(S, 'holdToStart', 'Hold to start a turn')}
+    ${row(S, 'revealDowned', 'Show the whole plane when it goes down')}
+    ${screen === 'home' ? '' : '<button class="row" data-act="leave">Save and go Home</button>'}
+    ${screen === 'home' ? `<button class="row danger" data-act="reset">${sure ? 'Tap again to erase the game and names' : 'Reset everything'}</button>` : ''}
+    <p class="note">Credits: pictures made with Recraft. Starring Tutu. Thank you for playing!</p>`,
+  act: {
+    toggle(app, el) { const k = el.dataset.key; app.S.settings[k] = !app.S.settings[k]; app.commit(); app.sheet('settings', true); },
+    leave(app) { if (inGame(app.S)) putAway(app.S); app.commit(); app.go('home'); },
+    reset(app) {
+      if (!sure) { sure = true; app.sheet('settings', true); return; }
+      for (const k of Object.keys(app.S)) delete app.S[k];
+      Object.assign(app.S, defaults());
+      app.commit();
+      app.go('home');
+    },
+  },
+};
+export const SHEETS = { gm, settings };

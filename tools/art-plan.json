@@ -1,5 +1,5 @@
 {
-  "note": "Gate A entries. Bulk entries are added after Gate A is approved. Refs are the Tutu sheet and master from PRD §9.3.",
+  "note": "One entry per image. Dog images use the sheet and master as references. Every dog pose must show at most four paws.",
   "assets": [
     {
       "id": "tutu-sign",
@@ -8,7 +8,7 @@
       "model": "nano_banana_2p1",
       "aspect": "1:1",
       "budgetKB": 70,
-      "prompt": "Stylised 3D animated feature-film character render, cute appealing cartoon proportions, very big expressive glossy eyes, smooth soft shading, warm bright lighting, friendly and never scary, no text, no watermark. Exactly the same dog character as in the reference images: a fluffy medium-size mixed-breed dog with a long glossy jet-black coat; warm tan-brown markings ONLY on two small round eyebrow dots, the muzzle and lower cheeks, a fluffy tan chest ruff, and the lower legs and paws; SMALL soft folded-over ears set high on the head, mostly hidden in the fluffy black cheek fur (NOT long hanging ears); long feathery black tail; big brown eyes; happy open-mouth smile with pink tongue; no collar, no clothing; wearing small brown aviator goggles pushed up on top of his head. Pose: sitting upright facing the viewer, holding up one large wide blank white rectangular sign board in front of his tummy with both front paws, the sign completely empty and facing the viewer straight on, his whole face visible above the sign. One single dog only. Full body, centred, isolated on a plain light-grey background, soft contact shadow."
+      "prompt": "Edit of the first version: Correct the anatomy of this cartoon dog. A dog has only four legs. His two front paws are already holding the sign, so only his two hind feet may be visible below the sign. Remove the two front legs standing in the middle under the sign. Total visible paws in the whole image: exactly four. Keep everything else exactly the same."
     },
     {
       "id": "plane-top-red",
@@ -36,6 +36,159 @@
       "aspect": "9:16",
       "budgetKB": 250,
       "prompt": "Stylised 3D animated feature-film environment, a very calm soft pale-blue sky, smooth gradient with a few faint blurred soft clouds near the edges, very low detail, very low contrast, warm gentle light, soft depth of field, no characters, no objects, no text, calm low-detail area across the middle."
+    },
+    {
+      "id": "tutu-wave",
+      "group": "cut",
+      "method": "image_edit + remove_background",
+      "model": "nano_banana_2p1",
+      "aspect": "1:1",
+      "budgetKB": 70,
+      "prompt": "Stylised 3D animated feature-film character render, cute appealing cartoon proportions, very big expressive glossy eyes, smooth soft shading, warm bright lighting, friendly and never scary, no text, no watermark. Exactly the same dog character as in the reference images: a fluffy medium-size mixed-breed dog with a long glossy jet-black coat; warm tan-brown markings ONLY on two small round eyebrow dots, the muzzle and lower cheeks, a fluffy tan chest ruff, and the lower legs and paws; SMALL soft folded-over ears set high on the head, mostly hidden in the fluffy black cheek fur (NOT long hanging ears); long feathery black tail; big brown eyes; happy open-mouth smile with pink tongue; no collar, no clothing; wearing small brown aviator goggles pushed up on top of his head. Pose: sitting and waving hello with one raised front paw, the other front leg on the ground, very happy. Correct dog anatomy: exactly four legs and four paws in total. One single dog only. Full body, centred, isolated on a plain light-grey background, soft contact shadow."
+    },
+    {
+      "id": "tutu-wow",
+      "group": "cut",
+      "method": "image_edit + remove_background",
+      "model": "nano_banana_2p1",
+      "aspect": "1:1",
+      "budgetKB": 70,
+      "prompt": "Stylised 3D animated feature-film character render, cute appealing cartoon proportions, very big expressive glossy eyes, smooth soft shading, warm bright lighting, friendly and never scary, no text, no watermark. Exactly the same dog character as in the reference images: a fluffy medium-size mixed-breed dog with a long glossy jet-black coat; warm tan-brown markings ONLY on two small round eyebrow dots, the muzzle and lower cheeks, a fluffy tan chest ruff, and the lower legs and paws; SMALL soft folded-over ears set high on the head, mostly hidden in the fluffy black cheek fur (NOT long hanging ears); long feathery black tail; big brown eyes; happy open-mouth smile with pink tongue; no collar, no clothing; wearing small brown aviator goggles pushed up on top of his head. Pose: standing on all four legs facing the viewer, surprised and excited, eyes extra wide, mouth open in a delighted gasp. Correct dog anatomy: exactly four legs and four paws in total. One single dog only. Full body, centred, isolated on a plain light-grey background, soft contact shadow."
+    },
+    {
+      "id": "tutu-cheer",
+      "group": "cut",
+      "method": "image_edit + remove_background",
+      "model": "nano_banana_2p1",
+      "aspect": "1:1",
+      "budgetKB": 70,
+      "prompt": "Stylised 3D animated feature-film character render, cute appealing cartoon proportions, very big expressive glossy eyes, smooth soft shading, warm bright lighting, friendly and never scary, no text, no watermark. Exactly the same dog character as in the reference images: a fluffy medium-size mixed-breed dog with a long glossy jet-black coat; warm tan-brown markings ONLY on two small round eyebrow dots, the muzzle and lower cheeks, a fluffy tan chest ruff, and the lower legs and paws; SMALL soft folded-over ears set high on the head, mostly hidden in the fluffy black cheek fur (NOT long hanging ears); long feathery black tail; big brown eyes; happy open-mouth smile with pink tongue; no collar, no clothing; wearing small brown aviator goggles pushed up on top of his head. Pose: jumping up in the air for joy, both front legs raised high, both hind legs hanging below. Correct dog anatomy: exactly four legs and four paws in total. One single dog only. Full body, centred, isolated on a plain light-grey background, soft contact shadow."
+    },
+    {
+      "id": "tutu-shrug",
+      "group": "cut",
+      "method": "image_edit + remove_background",
+      "model": "nano_banana_2p1",
+      "aspect": "1:1",
+      "budgetKB": 70,
+      "prompt": "Stylised 3D animated feature-film character render, cute appealing cartoon proportions, very big expressive glossy eyes, smooth soft shading, warm bright lighting, friendly and never scary, no text, no watermark. Exactly the same dog character as in the reference images: a fluffy medium-size mixed-breed dog with a long glossy jet-black coat; warm tan-brown markings ONLY on two small round eyebrow dots, the muzzle and lower cheeks, a fluffy tan chest ruff, and the lower legs and paws; SMALL soft folded-over ears set high on the head, mostly hidden in the fluffy black cheek fur (NOT long hanging ears); long feathery black tail; big brown eyes; happy open-mouth smile with pink tongue; no collar, no clothing; wearing small brown aviator goggles pushed up on top of his head. Pose: sitting with both front paws on the ground, head tilted to one side, small closed-mouth sheepish friendly smile. Correct dog anatomy: exactly four legs and four paws in total. One single dog only. Full body, centred, isolated on a plain light-grey background, soft contact shadow."
+    },
+    {
+      "id": "tutu-sniff",
+      "group": "cut",
+      "method": "image_edit + remove_background",
+      "model": "nano_banana_2p1",
+      "aspect": "1:1",
+      "budgetKB": 70,
+      "prompt": "Stylised 3D animated feature-film character render, cute appealing cartoon proportions, very big expressive glossy eyes, smooth soft shading, warm bright lighting, friendly and never scary, no text, no watermark. Exactly the same dog character as in the reference images: a fluffy medium-size mixed-breed dog with a long glossy jet-black coat; warm tan-brown markings ONLY on two small round eyebrow dots, the muzzle and lower cheeks, a fluffy tan chest ruff, and the lower legs and paws; SMALL soft folded-over ears set high on the head, mostly hidden in the fluffy black cheek fur (NOT long hanging ears); long feathery black tail; big brown eyes; happy open-mouth smile with pink tongue; no collar, no clothing; wearing small brown aviator goggles pushed up on top of his head. Pose: side three-quarter view, sniffing a trail, one front paw lifted and holding a big round magnifying glass in front of his nose. Correct dog anatomy: exactly four legs and four paws in total. One single dog only. Full body, centred, isolated on a plain light-grey background, soft contact shadow."
+    },
+    {
+      "id": "tutu-trophy",
+      "group": "cut",
+      "method": "image_edit + remove_background",
+      "model": "nano_banana_2p1",
+      "aspect": "1:1",
+      "budgetKB": 70,
+      "prompt": "Stylised 3D animated feature-film character render, cute appealing cartoon proportions, very big expressive glossy eyes, smooth soft shading, warm bright lighting, friendly and never scary, no text, no watermark. Exactly the same dog character as in the reference images: a fluffy medium-size mixed-breed dog with a long glossy jet-black coat; warm tan-brown markings ONLY on two small round eyebrow dots, the muzzle and lower cheeks, a fluffy tan chest ruff, and the lower legs and paws; SMALL soft folded-over ears set high on the head, mostly hidden in the fluffy black cheek fur (NOT long hanging ears); long feathery black tail; big brown eyes; happy open-mouth smile with pink tongue; no collar, no clothing; wearing small brown aviator goggles pushed up on top of his head. Pose: sitting upright, hugging one small shiny gold trophy cup with both front paws, only his two hind feet on the ground. Correct dog anatomy: exactly four legs and four paws in total. One single dog only. Full body, centred, isolated on a plain light-grey background, soft contact shadow."
+    },
+    {
+      "id": "plane-top-blue",
+      "group": "plane",
+      "method": "image_edit of plane-top-red + remove_background",
+      "model": "nano_banana_2p1",
+      "aspect": "5:4",
+      "budgetKB": 70,
+      "prompt": "Recolour only: change every red part of this toy airplane to bright sky blue, and change the light-blue windscreen to pale cream-yellow. Keep everything else exactly the same. No text."
+    },
+    {
+      "id": "plane-side-red",
+      "group": "cut",
+      "method": "generate + remove_background",
+      "model": "recraftv4_1_raster",
+      "aspect": "1:1",
+      "budgetKB": 70,
+      "prompt": "Stylised 3D animated feature-film render of one cute chunky glossy toy propeller airplane, cherry red with cream stripes on the wing, seen from the side, flying to the right, small yellow propeller, light-blue glass windscreen with a friendly cartoon face painted flat on it. No pilot, no text, no logos. Centred, isolated on a plain light-grey background."
+    },
+    {
+      "id": "plane-side-blue",
+      "group": "cut",
+      "method": "local recolour of plane-side-red (tools/art-touchup.mjs)",
+      "model": "none",
+      "aspect": "1:1",
+      "budgetKB": 70,
+      "prompt": ""
+    },
+    {
+      "id": "fx-miss",
+      "group": "fx",
+      "method": "generate on black, brightness to alpha",
+      "model": "recraftv4_1_raster",
+      "aspect": "1:1",
+      "budgetKB": 25,
+      "prompt": "One single small puffy white cartoon cloud, rounded and soft, on a pure solid black background, no face, no text."
+    },
+    {
+      "id": "fx-down",
+      "group": "fx",
+      "method": "generate on black, brightness to alpha",
+      "model": "recraftv4_1_raster",
+      "aspect": "1:1",
+      "budgetKB": 25,
+      "prompt": "One single big friendly cartoon boom puff: a round ring of chunky soft grey smoke balls around a bright golden-yellow and orange comic star burst with a glowing white centre, playful toy-like, never scary, on a pure solid black background, no text."
+    },
+    {
+      "id": "fx-bomb",
+      "group": "icon",
+      "method": "generate + remove_background",
+      "model": "recraftv4_1_raster",
+      "aspect": "1:1",
+      "budgetKB": 25,
+      "prompt": "Classic cartoon round bomb toy, a shiny dark navy ball with a short grey cap and a curly rope fuse with a small yellow spark, chunky, playful, no face, no text. Plain light-grey background."
+    },
+    {
+      "id": "pu-ammo",
+      "group": "icon",
+      "method": "generate + remove_background",
+      "model": "recraftv4_1_raster",
+      "aspect": "1:1",
+      "budgetKB": 25,
+      "prompt": "One chunky wooden supply crate with one big yellow star on its front, hanging under a small open red and white striped parachute, playful toy-like, no text. Plain light-grey background."
+    },
+    {
+      "id": "pu-spy",
+      "group": "icon",
+      "method": "generate + remove_background",
+      "model": "recraftv4_1_raster",
+      "aspect": "1:1",
+      "budgetKB": 25,
+      "prompt": "One big magnifying glass with a chunky red handle and gold rim, its pale-blue lens held over a short curved trail of brown dog paw prints, playful toy-like, no text. Plain light-grey background."
+    },
+    {
+      "id": "bg-sky",
+      "group": "bg",
+      "method": "generate",
+      "model": "recraftv4_1_raster",
+      "aspect": "9:16",
+      "budgetKB": 250,
+      "prompt": "Bright cheerful blue sky with big soft fluffy white clouds at the top and bottom edges, high above a calm sparkling turquoise sea, warm cinematic sunlight, no characters, no text, calm middle third."
+    },
+    {
+      "id": "cover-title",
+      "group": "bg",
+      "method": "generate",
+      "model": "recraftv4_1_raster",
+      "aspect": "9:16",
+      "budgetKB": 250,
+      "prompt": "Two cute chunky glossy toy propeller airplanes with friendly cartoon eyes, one cherry red and one sky blue, playfully chasing each other over soft white clouds, below them a glowing white square grid, bright sky, large empty calm sky in the top third, no weapons, no text."
+    },
+    {
+      "id": "app-icon",
+      "group": "appicon",
+      "method": "generate",
+      "model": "recraftv4_1_raster",
+      "aspect": "1:1",
+      "budgetKB": null,
+      "prompt": "Mobile app icon artwork: one cute chunky glossy cherry-red toy propeller airplane with big cartoon eyes over a big round red and white ring target, bright sky-blue background, no text."
     }
   ]
 }

@@ -1,17 +1,31 @@
 # Battle Plane
 
-A two-player pass-the-phone game of Bomb the Plane (炸飞机) for iPhone. It will work offline from the Home Screen.
+A two-player game of Bomb the Plane (炸飞机) for one iPhone. Each player hides 3 planes, then they pass the phone and take turns shooting a square. Hitting a plane's head knocks it down.
 
-**Status:** rules, hint and power-ups are built and tested. The screens are next.
+**Play:** https://kurtwang88-design.github.io/battle-plane/
 
-- `npm run test:unit` runs the rules, hint and power-up tests.
+## Install on an iPhone
+
+1. Open the link in Safari.
+2. Tap Share, then **Add to Home Screen**.
+3. Open it from the new icon while online and wait for "Ready offline ✓". After that it needs no network.
+
+## Develop
+
+Plain HTML, CSS and JavaScript modules, with no build step.
+
 - `npm run serve` serves the app at http://localhost:8133/battle-plane/.
+- `npm run test:unit` tests the rules, hint, power-ups and game state. `npm test` plays it in WebKit at two iPhone sizes.
+- `npm run release` runs every test and bumps the version. Commit and push to publish, then open the app online once and tap "Update available".
 - `npm run art` converts originals in `art-src/` (not in the repo) to WebP in `art/`.
 
 ## Decisions
 
-- The mascot keeps the aviator goggles: they did not change his look.
+- The turn screen uses Layout A: the enemy sky is bigger because that is the board you tap.
+- Whoever goes first also hides their planes first, so the phone changes hands every time.
+- A square the spy has shown can't be shot, because it is already known to be a hit.
+- The mascot keeps the aviator goggles.
 - Hints are unlimited.
-- The outline of a downed plane stays hidden by default (classic rules).
-- The hint runs on the main thread. Its worst case is about 1 ms on a Mac, so it needs no Web Worker.
-- Hit marks sit on a white disc so they stand out on a red plane.
+- The outline of a downed plane stays hidden by default (classic rules). Settings can turn it on.
+- The hint runs on the main thread. Its worst case is about 1.5 ms in desktop WebKit, so it needs no Web Worker.
+- "Speak results" only uses voices stored on the phone.

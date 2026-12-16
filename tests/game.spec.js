@@ -1,0 +1,205 @@
+import { test, expect } from '@playwright/test';
+import * as H from './helpers.js';
+
+const hidePage = (page) => page.evaluate(() => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  document.dispatchEvent(new Event('visibilitychange'));
+  delete document.hidden;
+});
+
+test('a full game from setup to game over, then play again', async ({ page }, info) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await H.open(page, info, 3);
+  await H.ready(page, { names: ['Mimi', 'Dad'] });
+  await H.takePhone(page);
+  for (let n = 0; n < 3; n++) {
+    await expect(page.locator('.gm')).toHaveCount(0);
+    await expect(page.locator('.hint')).toHaveCount(1);
+    await H.shootAt(page, (await H.foeHeads(page))[n]);
+    if (n === 2) break;
+    await H.pass(page);
+    await expect(page.locator('.gm')).toHaveCount(1);
+    await expect(page.locator('.hint')).toHaveCount(0);
+    await H.shootAt(page, (await H.missCells(page))[0]);
+    await H.pass(page);
+  }
+  await expect(page.locator('#app')).toHaveClass('gameover');
+  await expect(page.locator('h1')).toHaveText('Mimi wins!');
+  await expect(page.locator('.board')).toHaveCount(2);
+  await expect(page.locator('main')).not.toContainText(/lose|ammo|spy/i);
+  await H.act(page, 'again').click();
+  await expect(page.locator('.sign')).toContainText('Dad');
+  expect(errors).toEqual([]);
+});
+
+test('place by hand: drag from the tray, turn, refuse overlap, put back', async ({ page }, info) => {
+  await H.open(page, info);
+  await H.start(page);
+  await H.takePhone(page);
+  const box = await page.locator('.grid').boundingBox(), sq = box.width / 10;
+  const at = (r, c) => [box.x + (c + 0.5) * sq, box.y + (r + 0.5) * sq];
+  const drag = async (from, to) => {
+    await page.mouse.move(...from); await page.mouse.down();
+    await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { steps: 4 }); await page.mouse.move(...to, { steps: 4 });
+  };
+  const tray = async () => { const b = await page.locator('[data-tray]').first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const planes = async () => (await H.S(page)).players[0].planes;
+
+  await drag(await tray(), at(3 + 3.6, 3));
+  await expect(page.locator('.sq.good')).toHaveCount(10);
+  await page.mouse.up();
+  expect(await planes()).toEqual([{ dir: 'U', head: [3, 3] }]);
+  await page.mouse.click(...at(4, 3));
+  expect((await planes())[0].dir).toBe('R');
+
+  await drag(await tray(), at(3 + 3.6, 3)); // on top of the first plane
+  await expect(page.locator('.sq.bad')).toHaveCount(10);
+  await page.mouse.up();
+  expect(await planes()).toHaveLength(1);
+  await expect(H.act(page, 'done')).toBeDisabled();
+
+  await drag(await tray(), at(0 + 3.6, 7)); await page.mouse.up();
+  await drag(await tray(), at(6 + 3.6, 7)); await page.mouse.up();
+  expect(await planes()).toHaveLength(3);
+  await expect(H.act(page, 'done')).toBeEnabled();
+  await drag(at(7, 7), [box.x + box.width / 2, box.y + box.height + 5 * sq]); await page.mouse.up();
+  expect(await planes()).toHaveLength(2);
+  await H.act(page, 'clear').click();
+  expect(await planes()).toHaveLength(0);
+});
+
+test('privacy: no board on the hand-over screen, when hidden, or after reopening', async ({ page }, info) => {
+  await H.open(page, info, 4);
+  await H.start(page);
+  expect(await H.boards(page)).toBe(0);
+  await H.takePhone(page);
+  await H.act(page, 'shuffle').click();
+  const before = (await H.S(page)).players[0].planes;
+  await hidePage(page);
+  expect(await H.boards(page)).toBe(0);
+  await H.takePhone(page);
+  expect((await H.S(page)).players[0].planes).toEqual(before);
+  await H.act(page, 'done').click();
+  await H.placeByShuffle(page);
+  await H.takePhone(page);
+  await hidePage(page);
+  expect(await H.boards(page)).toBe(0);
+  // a short tap must not start the turn
+  await page.locator('[data-hold]').click();
+  await page.waitForTimeout(700);
+  await expect(page.locator('#app')).toHaveClass('handover');
+  await H.takePhone(page);
+  await page.reload();
+  await page.waitForFunction(() => window.__bp);
+  await expect(page.locator('#app')).toHaveClass('handover');
+  expect(await H.boards(page)).toBe(0);
+});
+
+test('resume: closing the app at every phase keeps the game exactly', async ({ page }, info) => {
+  const reopen = async (screen) => {
+    const was = await H.S(page);
+    await page.reload();
+    await page.waitForFunction(() => window.__bp);
+    await page.evaluate(() => { window.__bp.fast = true; });
+    const now = await H.S(page);
+    expect({ ...now, phase: 0 }).toEqual({ ...was, phase: 0 });
+    await expect(page.locator('#app')).toHaveClass(screen);
+  };
+  await H.open(page, info, 6);
+  await reopen('home');
+  await H.start(page); await reopen('handover');
+  await H.takePhone(page); await H.act(page, 'shuffle').click(); await reopen('handover');
+  await H.takePhone(page); await H.act(page, 'done').click();
+  await H.placeByShuffle(page);
+  await H.takePhone(page); await H.act(page, 'hint').click(); await reopen('handover');
+  await H.takePhone(page);
+  await page.evaluate(() => { window.__bp.fast = false; });
+  await H.shootAt(page, (await H.missCells(page))[0]); await reopen('handover'); // closed while the bomb falls
+  await H.takePhone(page); await H.pass(page);
+  await H.act(page, 'gm').click();
+  await page.locator('[data-act="send"][data-kind="extraShots"]').click();
+  await page.locator('[data-act="send"][data-kind="spy"]').click();
+  await H.act(page, 'close-sheet').click();
+  await H.shootAt(page, (await H.missCells(page))[0]); await H.pass(page);
+  await expect(page.locator('#app')).toHaveClass('powerups'); await reopen('handover');
+  await H.takePhone(page); await H.act(page, 'ok').click(); await reopen('handover');
+  await H.takePhone(page); await H.act(page, 'ok').click();
+  const heads = await H.foeHeads(page);
+  await H.shootAt(page, heads[0]); await page.waitForSelector('.fire'); await H.shootAt(page, heads[1]); await page.waitForSelector('.done');
+  await H.pass(page); await H.shootAt(page, (await H.missCells(page))[0]); await H.pass(page);
+  await H.shootAt(page, heads[2]);
+  await expect(page.locator('#app')).toHaveClass('gameover'); await reopen('gameover');
+});
+
+test('power-ups: at most +3, can be cancelled, spy shows a body square that cannot be shot', async ({ page }, info) => {
+  await H.open(page, info, 8);
+  await H.ready(page);
+  await H.takePhone(page);
+  await H.shootAt(page, (await H.missCells(page))[0]); await H.pass(page);
+  await H.act(page, 'gm').click();
+  const more = page.locator('[data-act="send"][data-kind="extraShots"]');
+  for (let i = 0; i < 3; i++) await more.click();
+  await expect(more).toBeDisabled();
+  await H.act(page, 'unsend').click();
+  await expect(more).toBeEnabled();
+  await page.locator('[data-act="send"][data-kind="spy"]').click();
+  await H.act(page, 'close-sheet').click();
+  await H.shootAt(page, (await H.missCells(page))[0]);
+  await H.pass(page);
+  await H.act(page, 'ok').click(); await H.act(page, 'ok').click();
+  const s = await H.S(page);
+  expect(s.shotsLeftThisTurn).toBe(3);
+  const [[r, c]] = s.players[0].revealed;
+  expect(s.players[1].planes.map((p) => `${p.head}`)).not.toContain(`${[r, c]}`);
+  await expect(page.locator(`.enemy [data-i="${r * 10 + c}"]`)).toBeDisabled();
+  await H.act(page, 'hint').click(); // a pop-up must leave all 100 squares in place
+  await page.waitForSelector('.pop', { state: 'detached' });
+  await expect(page.locator('.enemy .sq')).toHaveCount(100);
+  for (let i = 0; i < 3; i++) { await page.waitForFunction(() => !document.querySelector('.pop') && document.querySelector('.fire')); await H.shootAt(page, (await H.missCells(page))[0]); }
+  await H.pass(page);
+  await expect(page.locator('.mine .eye')).toHaveCount(1); // the grown-up sees what was spotted
+});
+
+test('hint: grey squares cannot be picked, and it is quick', async ({ page }, info) => {
+  await H.open(page, info, 9);
+  await H.ready(page);
+  await H.takePhone(page);
+  for (let i = 0; i < 6; i++) { await H.shootAt(page, (await H.missCells(page))[i * 5]); await H.pass(page); }
+  await H.act(page, 'hint').click();
+  const fog = page.locator('.enemy .fog');
+  expect(await fog.count()).toBeGreaterThan(0);
+  for (const f of await fog.all()) await expect(f).toBeDisabled();
+  const ms = await page.evaluate(async () => {
+    const { possibleSquares } = await import('./js/hint.js');
+    const t = performance.now();
+    for (let i = 0; i < 20; i++) possibleSquares([]);
+    return (performance.now() - t) / 20;
+  });
+  console.log(`hint worst case in WebKit: ${ms.toFixed(2)} ms`);
+  expect(ms).toBeLessThan(60); // leaves 8x headroom for a slower phone
+});
+
+test('offline: after one visit a full game works with no network and every picture shows', async ({ page, context }, info) => {
+  await H.open(page, info, 10);
+  await page.waitForSelector('[data-ready="true"]', { timeout: 30000 });
+  await page.reload(); // now controlled by the service worker
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await context.route('**/*', (r) => r.abort()); // anything that reaches the network fails
+  const left = [];
+  page.on('requestfailed', (r) => left.push(r.url()));
+  const pictures = () => page.evaluate(async () => {
+    const urls = performance.getEntriesByType('resource').map((r) => r.name);
+    return { outside: urls.filter((u) => !u.startsWith(location.origin)), broken: [...document.images].filter((i) => i.complete && !i.naturalWidth).map((i) => i.src) };
+  });
+  await page.evaluate(() => { window.__bp.fast = true; window.__bp.seed(10); });
+  await H.ready(page); await H.takePhone(page);
+  for (let n = 0; n < 3; n++) {
+    await H.shootAt(page, (await H.foeHeads(page))[n]);
+    if (n < 2) { await H.pass(page); await H.shootAt(page, (await H.missCells(page))[n]); await H.pass(page); }
+    expect(await pictures()).toEqual({ outside: [], broken: [] });
+  }
+  await expect(page.locator('#app')).toHaveClass('gameover');
+  expect(left).toEqual([]);
+});

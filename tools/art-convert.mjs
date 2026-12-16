@@ -29,14 +29,29 @@ async function lumaToAlpha(input, { w, h }) {
 }
 
 // Small colour fixes that don't need a new image.
-const TUNE = { 'bg-board': { brightness: 1.1, saturation: 1.7 } };
+const TUNE = { 'bg-board': { brightness: 1.1, saturation: 1.7 }, 'fx-miss': { brightness: 1.25 } };
+
+// Crop to the solid part, ignoring faint leftovers from background removal.
+async function solidBox(input) {
+  const { data, info: { width: w, height: h } } = await sharp(input).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  const rows = new Uint32Array(h), cols = new Uint32Array(w);
+  data.forEach((a, i) => { if (a > 128) { rows[Math.floor(i / w)]++; cols[i % w]++; } });
+  const span = (n) => [n.findIndex((v) => v > 3), n.findLastIndex((v) => v > 3)];
+  const [top, bottom] = span(rows), [left, right] = span(cols);
+  return sharp(input).extract({ left, top, width: right - left + 1, height: bottom - top + 1 }).toBuffer();
+}
 
 async function prepare(group, input, name) {
   const rule = RULES[group];
+  if (name === 'cover-title') { // less sky on top and more cloud below, so the buttons don't cover the planes
+    const m = await sharp(input).metadata(), cut = Math.round(m.height * 0.09);
+    const moved = await sharp(input).extract({ left: 0, top: cut, width: m.width, height: m.height - cut }).extend({ bottom: cut, extendWith: 'mirror' }).toBuffer();
+    return sharp(moved).resize(rule.w, rule.h, { fit: 'cover' });
+  }
   if (group === 'bg') return sharp(input).resize(rule.w, rule.h, { fit: 'cover' }).modulate(TUNE[name] || {});
-  if (group === 'fx') return lumaToAlpha(input, rule);
+  if (group === 'fx') return (await lumaToAlpha(input, rule)).modulate(TUNE[name] || {});
   const trimmed = await sharp(input).ensureAlpha().trim({ threshold: 2 }).toBuffer();
-  if (group === 'plane') return sharp(trimmed).resize(rule.w, rule.h, { fit: 'fill' });
+  if (group === 'plane') return sharp(await solidBox(input)).resize(rule.w, rule.h, { fit: 'fill' });
   return sharp(trimmed).resize(rule.w, rule.h, { fit: 'contain', background: clear });
 }
 

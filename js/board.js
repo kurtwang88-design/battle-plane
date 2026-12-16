@@ -5,15 +5,17 @@ const TURN = { U: 0, R: 90, D: 180, L: 270 };
 const MARK = { miss: 'Miss', hit: 'Hit', down: 'Plane down' };
 
 const planeArt = ({ head: [r, c], dir }, colour) =>
-  `<img class="plane" alt="" src="art/plane-top-${colour}.webp" onerror="this.remove()"
+  `<img class="plane" alt="" src="art/plane-top-${colour}.webp"
     style="left:calc(var(--sq)*${c - 2});top:calc(var(--sq)*${r});transform:rotate(${TURN[dir]}deg)">`;
 
-// opts: planes, colour, shots [{cell,result}], revealed, grey, target, pulse (cells), pickable
+// opts: planes, colour, shots [{cell,result}], revealed, grey, target, pulse and pop (cells), pickable
 export function boardHTML({ planes = [], colour = 'red', shots = [], revealed = [], grey = [],
-  target = null, pulse = null, pickable = false, label = '' }) {
+  target = null, pulse = [], pop = [], pickable = false, label = '' }) {
   const shotBy = new Map(shots.map((s) => [idx(s.cell), s.result]));
   const spotted = new Set(revealed.map(idx));
   const fog = new Set(grey.map(idx));
+  const glow = new Set(pulse.map(idx));
+  const fresh = new Set(pop.map(idx));
   const body = new Set(planes.flatMap((p) => planeCells(p).map(idx)));
   const heads = new Set(planes.map((p) => idx(p.head)));
 
@@ -23,10 +25,10 @@ export function boardHTML({ planes = [], colour = 'red', shots = [], revealed = 
     const seen = spotted.has(i) && !shot;
     const open = pickable && !shot && !fog.has(i) && !seen;
     const cls = ['sq', body.has(i) && `body ${colour}`, heads.has(i) && 'head', fog.has(i) && !shot && 'fog',
-      pulse && idx(pulse) === i && 'pulse', target && idx(target) === i && 'target'].filter(Boolean).join(' ');
+      glow.has(i) && 'pulse', fresh.has(i) && 'found', target && idx(target) === i && 'target'].filter(Boolean).join(' ');
     const mark = (shot ? `<i class="m ${shot}"></i>` : '')
-      + (seen ? `<i class="${pickable ? 'm hit' : ''}"></i><b class="eye">👁</b>` : '');
-    const name = squareName(cellOf(i)) + (shot ? `, ${MARK[shot]}` : '');
+      + (seen ? `${pickable ? '<i class="m hit"></i>' : ''}<b class="eye">👁</b>` : '');
+    const name = squareName(cellOf(i)) + (shot ? `, ${MARK[shot]}` : seen ? ', spotted' : fog.has(i) ? ', no plane' : '');
     squares += pickable
       ? `<button class="${cls}" data-i="${i}" aria-label="${name}" ${open ? '' : 'disabled'}>${mark}</button>`
       : `<div class="${cls}" data-i="${i}">${mark}</div>`;
