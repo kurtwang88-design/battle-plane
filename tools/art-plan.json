@@ -1,0 +1,41 @@
+{
+  "note": "Gate A entries. Bulk entries are added after Gate A is approved. Refs are the Tutu sheet and master from PRD §9.3.",
+  "assets": [
+    {
+      "id": "tutu-sign",
+      "group": "cut",
+      "method": "image_edit + remove_background",
+      "model": "nano_banana_2p1",
+      "aspect": "1:1",
+      "budgetKB": 70,
+      "prompt": "Stylised 3D animated feature-film character render, cute appealing cartoon proportions, very big expressive glossy eyes, smooth soft shading, warm bright lighting, friendly and never scary, no text, no watermark. Exactly the same dog character as in the reference images: a fluffy medium-size mixed-breed dog with a long glossy jet-black coat; warm tan-brown markings ONLY on two small round eyebrow dots, the muzzle and lower cheeks, a fluffy tan chest ruff, and the lower legs and paws; SMALL soft folded-over ears set high on the head, mostly hidden in the fluffy black cheek fur (NOT long hanging ears); long feathery black tail; big brown eyes; happy open-mouth smile with pink tongue; no collar, no clothing; wearing small brown aviator goggles pushed up on top of his head. Pose: sitting upright facing the viewer, holding up one large wide blank white rectangular sign board in front of his tummy with both front paws, the sign completely empty and facing the viewer straight on, his whole face visible above the sign. One single dog only. Full body, centred, isolated on a plain light-grey background, soft contact shadow."
+    },
+    {
+      "id": "plane-top-red",
+      "group": "plane",
+      "method": "generate + remove_background",
+      "model": "recraftv4_1_raster",
+      "aspect": "5:4",
+      "budgetKB": 70,
+      "prompt": "Stylised 3D animated feature-film render of one cute chunky glossy toy airplane, cherry red with cream stripes on the wing tips, seen exactly from directly above, flat top-down view, nose pointing straight up to the top edge of the image. Perfectly symmetrical left and right. Very short round nose with a small yellow propeller spinner. On the light-blue glass cockpit windscreen is a friendly cartoon face painted flat: two big round glossy happy eyes and a small smile. One pair of very wide straight rectangular wings with rounded tips, spanning almost the full width of the image. Short body. At the bottom a straight horizontal tail wing, half as wide as the main wings. The plane is wider than it is tall. Bright even studio lighting from above, no dark shadows on the wings, smooth soft shading, friendly toy, no text, no letters, no numbers, no logos, no watermark. Centred, isolated on a plain light-grey background."
+    },
+    {
+      "id": "fx-hit",
+      "group": "fx",
+      "method": "generate on black, brightness to alpha",
+      "model": "recraftv4_1_raster",
+      "aspect": "1:1",
+      "budgetKB": 25,
+      "prompt": "One single comic-style explosion burst icon, symmetrical star with twelve sharp pointed spikes, three flat nested layers: bright orange outer spikes, golden yellow middle spikes, glowing white-yellow star centre, light glow, stylised 3D animated feature-film effect, playful and friendly, centred, fills most of the frame, on a pure solid black background, no smoke, no ball, no egg, no text, no watermark."
+    },
+    {
+      "id": "bg-board",
+      "group": "bg",
+      "method": "generate",
+      "model": "recraftv4_1_raster",
+      "aspect": "9:16",
+      "budgetKB": 250,
+      "prompt": "Stylised 3D animated feature-film environment, a very calm soft pale-blue sky, smooth gradient with a few faint blurred soft clouds near the edges, very low detail, very low contrast, warm gentle light, soft depth of field, no characters, no objects, no text, calm low-detail area across the middle."
+    }
+  ]
+}

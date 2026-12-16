@@ -1,0 +1,9 @@
+node_modules/
+test-results/
+playwright-report/
+.DS_Store
+# kept on this Mac only: art originals, review pages, Recraft log
+art-src/
+art-review/
+art/manifest.json
+art/.manifest.lock
