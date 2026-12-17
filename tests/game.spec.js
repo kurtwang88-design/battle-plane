@@ -246,13 +246,15 @@ test('place by hand: drag from the tray, turn, refuse overlap, put back', async 
   await H.open(page, info);
   await H.start(page);
   await H.takePhone(page);
+  await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {})))); // a picture still loading has no size yet
   const box = await page.locator('.grid').boundingBox(), sq = box.width / 10;
   const at = (r, c) => [box.x + (c + 0.5) * sq, box.y + (r + 0.5) * sq];
   const drag = async (from, to) => {
     await page.mouse.move(...from); await page.mouse.down();
     await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { steps: 4 }); await page.mouse.move(...to, { steps: 4 });
   };
-  const tray = async () => { const b = await page.locator('[data-tray]').first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const tray = async () => {
+    await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {})))); const b = await page.locator('[data-tray]').first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   const planes = async () => (await H.S(page)).players[0].planes;
 
   await drag(await tray(), at(3 + 3.6, 3));
