@@ -18,7 +18,7 @@ export default {
     const { name, colour } = me(S), fired = turnFinished(S);
     return `<button class="icon corner" data-act="home" aria-label="Home">⌂</button>
       ${offline.update ? '<button class="chip" data-act="update">Update ready</button>' : ''}
-      <div class="sign">${tutu('tutu-sign')}<p data-fit="42">${fired ? `${esc(name)}: finish<br>your turn` : `${esc(name)}'s<br>turn!`}</p></div>
+      <div class="sign">${tutu('tutu-sign')}<p data-fit="${fired ? 36 : 42}">${fired ? `${esc(name)}: finish<br>your turn` : `${esc(name)}'s<br>turn!`}</p></div>
       <p class="pass">Pass the phone to ${esc(name)}.<br>No peeking!</p>
       <button class="big hold ${colour}" data-hold><i></i><span data-fit="28">I'm ${esc(name)}:<br>${fired ? 'see my shot' : 'start my turn'}</span></button>
       <p class="tip">${S.settings.holdToStart ? 'Press and hold' : 'Tap to start'}</p>`;

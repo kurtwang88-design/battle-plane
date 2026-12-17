@@ -18,7 +18,7 @@ async function lookWhole(app, n, alive) {
 const SAY = { miss: 'Miss!', hit: 'Hit!', down: 'Plane down!' };
 function banner(S) {
   if (S.shotsLeftThisTurn === 0) {
-    const mine = thisTurnShots(S).map((s) => `${squareName(s.cell)}: ${SAY[s.result]}`);
+    const mine = thisTurnShots(S).map((s) => `${squareName(s.cell)}: ${SAY[s.result]}`.replaceAll(' ', '\u00a0'));
     return ['tutu-wave', `You fired at ${mine.join(' ')}`, mine.length > 2 ? 'long' : ''];
   }
   const shots = lastTurnShots(S), who = esc(foe(S).name);

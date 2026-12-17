@@ -10,6 +10,16 @@ A two-player game of Bomb the Plane (炸飞机) for one iPhone. Each player hide
 2. Tap Share, then **Add to Home Screen**.
 3. Open it from the new icon while online and wait for "Ready offline ✓". After that it needs no network.
 
+## What's new in v1.1
+
+- Choose 1, 2 or 3 planes when you set up a game.
+- New grown-up help, Plane map: from then on, every plane the child knocks down is shown in full.
+- Leaving the phone right after a shot no longer loses the result. You see it when you come back, then pass the phone.
+- New game asks before replacing a game, and the last finished game stays on Home.
+- Settings show on the screen at once, and the hint knows about planes shown in full.
+- Leaving during the winning shot no longer leaves the boards on screen.
+- An update can be taken from the hand-over screen. A game in progress carries on after it, including games from v1.0.
+
 ## Develop
 
 Plain HTML, CSS and JavaScript modules, with no build step.
