@@ -1,6 +1,7 @@
 import { esc, tutu } from '../ui.js';
 import { me, takePhone, turnFinished } from '../state.js';
 import { sound } from '../fx.js';
+import { offline } from '../offline.js';
 
 const HOLD_MS = 600;
 const begin = (app) => {
@@ -16,6 +17,7 @@ export default {
   html({ S }) {
     const { name, colour } = me(S), fired = turnFinished(S);
     return `<button class="icon corner" data-act="home" aria-label="Home">⌂</button>
+      ${offline.update ? '<button class="chip" data-act="update">Update ready</button>' : ''}
       <div class="sign">${tutu('tutu-sign')}<p data-fit="42">${fired ? `${esc(name)}: finish<br>your turn` : `${esc(name)}'s<br>turn!`}</p></div>
       <p class="pass">Pass the phone to ${esc(name)}.<br>No peeking!</p>
       <button class="big hold ${colour}" data-hold><i></i><span data-fit="28">I'm ${esc(name)}:<br>${fired ? 'see my shot' : 'start my turn'}</span></button>
@@ -34,5 +36,5 @@ export default {
     // detail 0 = VoiceOver or keyboard, which can't hold.
     b.addEventListener('click', (e) => { if (!app.S.settings.holdToStart || e.detail === 0) { stop(); begin(app); } });
   },
-  act: { home: (app) => app.go('home') },
+  act: { home: (app) => app.go('home'), update: (app) => app.sheet('update') },
 };

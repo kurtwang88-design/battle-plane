@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../js/state.js';
 import * as R from '../js/rules.js';
+import { readFileSync } from 'node:fs';
 
 const begin = (roles = ['kid', 'adult'], first = 0, count = 3) => {
   const S = G.defaults();
@@ -119,4 +120,33 @@ test('plane map: squares are known, not shot, and the hint never greys a real pl
       G.endTurn(S);
     }
   }
+});
+
+test('a real v1.0.0 save, mid-turn with power-ups on the way, is upgraded and plays on to the end', () => {
+  G.seed(5);
+  const raw = JSON.parse(readFileSync(new URL('./fixtures/save-v1.json', import.meta.url)));
+  assert.equal(raw.version, 1);
+  const S = G.migrate(structuredClone(raw));
+  assert.equal(S.version, 2);
+  assert.equal(S.planeCount, 3);
+  assert.equal(S.unseenResult, null);
+  for (const [i, p] of S.players.entries()) {
+    assert.equal(p.planeMap, false);
+    assert.deepEqual(p.pending, { ...raw.players[i].pending, planeMap: 0 });
+    for (const k of ['name', 'role', 'colour', 'planes', 'shots', 'revealed', 'hintGrey', 'hintsUsed']) assert.deepEqual(p[k], raw.players[i][k]);
+  }
+  for (const k of ['phase', 'current', 'turnNo', 'turnStarted', 'shotsLeftThisTurn', 'cards', 'lastShot', 'settings']) assert.deepEqual(S[k], raw[k]);
+  G.putAway(S); G.takePhone(S);
+  assert.equal(S.shotsLeftThisTurn, 1);
+  G.sendHelp(S, 'planeMap');
+  G.fire(S, anyCell(S)); G.endTurn(S); G.takePhone(S);
+  assert.equal(S.shotsLeftThisTurn, 3); // the two extra shots sent in v1.0.0 arrived
+  assert.deepEqual(S.cards.map((c) => c.kind), ['extraShots', 'spy', 'planeMap']);
+  while (S.phase !== 'gameover') {
+    if (S.phase === 'handover') G.takePhone(S);
+    else if (S.phase === 'powerups') G.nextCard(S);
+    else if (S.shotsLeftThisTurn === 0) G.endTurn(S);
+    else G.fire(S, anyCell(S));
+  }
+  assert.equal(S.players.filter((p) => R.hasWon(p.shots, 3)).length, 1);
 });

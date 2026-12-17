@@ -99,4 +99,7 @@ window.addEventListener('resize', () => {
 
 window.__bp = { S, app, commit: app.commit, render: app.render, seed };
 app.render();
-startOffline(() => { if (app.screen === 'home' && !app.root.querySelector('.sheet')) app.render(); });
+startOffline(() => {
+  const quiet = !app.root.querySelector('.sheet, .holding');
+  if (quiet && (app.screen === 'home' || app.screen === 'handover')) app.render();
+});

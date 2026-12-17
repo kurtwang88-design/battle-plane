@@ -3,6 +3,7 @@ import { esc } from './ui.js';
 import { foe, canHelp, sendHelp, cancelHelp, defaults, inGame, putAway } from './state.js';
 import { MAX_EXTRA_SHOTS } from './powerups.js';
 import { canSpeak } from './fx.js';
+import { applyUpdate } from './offline.js';
 
 const HELP = [
   ['extraShots', 'pu-ammo', 'One more shot', 'Your allies send more ammunition.', `That's the most for one turn (${MAX_EXTRA_SHOTS})`],
@@ -62,4 +63,10 @@ const newgame = {
   },
   act: { keep: (app) => app.go(null), start: (app) => app.go('setup') },
 };
-export const SHEETS = { gm, settings, newgame };
+const update = {
+  html: () => `<h2>Update now?</h2><p class="ask">Your game is saved.</p>
+    <button class="big green" data-act="now">Update now</button>
+    <button class="big white small" data-act="close-sheet">Later</button>`,
+  act: { now: applyUpdate },
+};
+export const SHEETS = { gm, settings, newgame, update };

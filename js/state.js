@@ -4,7 +4,7 @@ import { impossibleSquares } from './hint.js';
 import { noPending, deliver, canSend, send, cancel } from './powerups.js';
 
 const KEY = 'battle-plane';
-export const VERSION = 1;
+export const VERSION = 2; // 2 (v1.1): planeCount, unseenResult, and the plane map
 export const NAME_MAX = 10;
 export const other = (i) => 1 - i;
 
@@ -29,12 +29,13 @@ export const defaults = () => ({
   settings: { sound: false, speak: false, holdToStart: true, revealDowned: false },
 });
 
-// Older saves are brought up to date here. Anything unreadable starts fresh.
+// Version 1 saves only lack the newer fields, so the defaults fill them in and the game goes on.
+// Anything unknown or unreadable starts fresh.
 export function migrate(raw) {
-  if (!raw || raw.version !== VERSION || raw.players?.length !== 2) return defaults();
+  if (!raw || ![1, VERSION].includes(raw.version) || raw.players?.length !== 2) return defaults();
   const base = defaults();
-  return { ...base, ...raw, settings: { ...base.settings, ...raw.settings },
-    players: raw.players.map((p, i) => ({ ...base.players[i], ...p })) };
+  return { ...base, ...raw, version: VERSION, settings: { ...base.settings, ...raw.settings },
+    players: raw.players.map((p, i) => ({ ...base.players[i], ...p, pending: { ...noPending(), ...p.pending } })) };
 }
 export function load() {
   try { return migrate(JSON.parse(localStorage.getItem(KEY))); } catch { return defaults(); }

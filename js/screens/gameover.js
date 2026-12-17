@@ -25,7 +25,7 @@ export default {
     return `<div class="confetti" aria-hidden="true">${bits}</div>
       ${tutu('tutu-trophy')}
       <h1 data-fit="36">${esc(win.name)} wins!</h1><p class="best">Best pilot!</p>
-      <p class="great" data-fit="22">Great battle, ${esc(lose.name)}!</p>
+      <p class="great">Great battle, ${esc(lose.name)}!</p>
       <div class="both">${S.players.map((p, i) => `<section><h3 data-fit="20">${esc(p.name)}</h3>
         ${boardHTML({ planes: p.planes, colour: p.colour, shots: S.players[other(i)].shots, label: `${esc(p.name)}'s sky` })}
         <p>${stats(p)}</p></section>`).join('')}</div>
