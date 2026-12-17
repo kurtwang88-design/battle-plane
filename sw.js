@@ -1,5 +1,5 @@
 // Saves every file on first visit, then always answers from the phone. No network needed after that.
-const CACHE_VERSION = '1.0.0';
+const CACHE_VERSION = '1.1.0';
 const CACHE = `battle-plane-${CACHE_VERSION}`;
 // ASSETS-START
 const ASSETS = [
