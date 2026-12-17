@@ -24,7 +24,7 @@ test('R3: leaving while the bomb falls replays the result, then the turn can be 
   await H.takePhone(page);
   await expect(page.locator('.pop')).toContainText('Miss');
   await page.locator('.pop').click();
-  await expect(page.locator('.banner')).toContainText(/You fired at [A-J]\d+: Miss!/);
+  await expect(page.locator('.banner')).toContainText(/You fired at [A-J]\d+:\sMiss!/);
   await expect(page.locator('.enemy .pulse')).toHaveCount(1);
   await H.pass(page);
   expect((await H.S(page)).current).toBe(1);
