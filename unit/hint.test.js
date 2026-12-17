@@ -40,7 +40,7 @@ test('never greys a real plane square, and grey only grows (1,200 random games)'
     let before = [];
     for (const n of [10 + Math.floor(rnd() * 20), 40 + Math.floor(rnd() * 40)]) {
       const shots = shoot(planes, order.slice(0, n));
-      const grey = new Set(impossibleSquares(shots, g % 2 ? [spy] : []).map(R.idx));
+      const grey = new Set(impossibleSquares(shots, { revealed: g % 2 ? [spy] : [] }).map(R.idx));
       for (const s of real) assert.ok(!grey.has(s), `game ${g}: real square ${s} greyed`);
       const done = new Set(order.slice(0, n));
       for (const b of before) assert.ok(grey.has(b) || done.has(b));
@@ -55,7 +55,7 @@ test('matches the brute-force reference', () => {
     const planes = R.randomLayout(rnd);
     const shots = shoot(planes, shuffled(rnd).slice(0, 8 + (g % 30)));
     const spy = g % 3 ? [] : [R.planeCells(planes[1])[4]];
-    assert.deepEqual([...possibleSquares(shots, spy)].sort(), [...reference(shots, spy)].sort());
+    assert.deepEqual([...possibleSquares(shots, { revealed: spy })].sort(), [...reference(shots, spy)].sort());
   }
 });
 
@@ -71,4 +71,19 @@ test('speed: worst case (no information) is far below 500 ms', () => {
   const ms = performance.now() - t;
   console.log(`worst case ${ms.toFixed(1)} ms on this Mac`);
   assert.ok(ms < 100);
+});
+
+test('B3: planes shown in full count as known, and never grey a real square', () => {
+  const rnd = R.seededRandom(13);
+  for (let g = 0; g < 300; g++) {
+    const planes = R.randomLayout(rnd);
+    const heads = planes.slice(0, 1 + (g % 2)).map((p) => R.idx(p.head));
+    const shots = shoot(planes, [...new Set([...heads, ...shuffled(rnd).slice(0, g % 25)])]);
+    const known = planes.filter((p) => R.isDown(p, shots));
+    const seen = possibleSquares(shots, { known });
+    for (const c of planes.flatMap(R.planeCells)) assert.ok(seen.has(R.idx(c)));
+    const without = possibleSquares(shots);
+    for (const s of seen) assert.ok(without.has(s));
+    assert.ok(R.mappedCells(planes, shots).every((c) => known.some((p) => R.planeCells(p).some((x) => `${x}` === `${c}`)) && !shots.some((x) => `${x.cell}` === `${c}`)));
+  }
 });

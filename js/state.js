@@ -1,5 +1,5 @@
 // The whole game state, its rules of play, and saving. No DOM here.
-import { shotResult, hasWon, canShoot, validLayout, planesLeft, idx, secureRandom, seededRandom } from './rules.js';
+import { shotResult, hasWon, canShoot, validLayout, planesLeft, isDown, mappedCells, idx, secureRandom, seededRandom } from './rules.js';
 import { impossibleSquares } from './hint.js';
 import { noPending, deliver, send, cancel } from './powerups.js';
 
@@ -48,6 +48,12 @@ export const inGame = (S) => S.phase !== 'setup';
 export const isGM = (S) => me(S).role === 'adult' && foe(S).role === 'kid';
 export const stillFlying = (S, i) => planesLeft(S.players[i].planes, S.players[other(i)].shots);
 
+// Downed planes that player i is shown in full, and the squares that adds to their enemy sky.
+// A plane whose "Plane down!" hasn't been told yet stays hidden until it has.
+const toldShots = (S, i) => S.players[i].shots.filter((s) => i !== S.current || !S.unseenResult || idx(s.cell) !== idx(S.unseenResult.cell));
+export const knownPlanes = (S, i) => (S.settings.revealDowned ? S.players[other(i)].planes.filter((p) => isDown(p, toldShots(S, i))) : []);
+export const mapped = (S, i) => mappedCells(knownPlanes(S, i), S.players[i].shots);
+
 // players: [{ name, role, colour }]. Whoever goes first also hides their planes first.
 export function newGame(S, players, firstPlayer) {
   S.players = players.map((p) => player(p.name, p.role, p.colour));
@@ -90,7 +96,7 @@ export function placementDone(S) {
 }
 
 export const canPick = (S, cell) => S.shotsLeftThisTurn > 0
-  && canShoot(cell, me(S).shots, [...me(S).hintGrey, ...me(S).revealed]);
+  && canShoot(cell, me(S).shots, [...me(S).hintGrey, ...me(S).revealed, ...mapped(S, S.current)]);
 
 export function fire(S, cell) {
   if (S.phase !== 'turn' || !canPick(S, cell)) return null;
@@ -109,7 +115,7 @@ export function useHint(S) {
   if (S.phase !== 'turn' || p.role !== 'kid') return 0;
   const grey = new Map(p.hintGrey.map((c) => [idx(c), c]));
   const before = grey.size;
-  for (const c of impossibleSquares(p.shots, p.revealed)) grey.set(idx(c), c);
+  for (const c of impossibleSquares(p.shots, { revealed: p.revealed, known: knownPlanes(S, S.current) })) grey.set(idx(c), c);
   p.hintGrey = [...grey.values()];
   p.hintsUsed += 1;
   return grey.size - before;

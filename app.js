@@ -84,7 +84,8 @@ const hide = () => {
   if (app.menu) return;
   const before = S.phase;
   putAway(S);
-  if (S.phase !== before) { app.commit(); app.render(); }
+  const winning = S.phase === 'gameover' && S.unseenResult && app.screen === 'turn';
+  if (S.phase !== before || winning) { app.commit(); app.render(); }
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); else keepAwake(!app.menu); });
 window.addEventListener('pagehide', hide);

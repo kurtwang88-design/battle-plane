@@ -1,7 +1,7 @@
 import { boardHTML } from '../board.js';
 import { esc, room, wait } from '../ui.js';
-import { me, foe, fire, canPick, useHint, endTurn, isGM, lastTurnShots, thisTurnShots, resultSeen, stillFlying, other } from '../state.js';
-import { squareName, cellOf, isDown, idx, SIZE } from '../rules.js';
+import { me, foe, fire, canPick, useHint, endTurn, isGM, lastTurnShots, thisTurnShots, resultSeen, stillFlying, other, mapped, knownPlanes } from '../state.js';
+import { squareName, cellOf, idx, SIZE } from '../rules.js';
 import { line, POSE } from '../tutu.js';
 import { sound, speak } from '../fx.js';
 
@@ -106,10 +106,10 @@ export default {
       <header class="top"><h2 data-fit="26">✈️ ${esc(p.name)}'s turn</h2>
         ${isGM(S) ? '<button class="gm" data-act="gm">✨ GM</button>' : ''}<button class="icon" data-act="settings" aria-label="Settings">⚙︎</button></header>
       <div class="banner"><img src="art/${pose}.webp" alt=""><p class="${long || ''}" data-fit="28">${text}</p></div>
-      <div class="mine">${boardHTML({ planes: p.planes, colour: p.colour, shots: o.shots, revealed: o.revealed, pulse: lastTurnShots(S).map((s) => s.cell), label: 'My sky' })}
+      <div class="mine">${boardHTML({ planes: p.planes, colour: p.colour, shots: o.shots, revealed: o.revealed, mapped: mapped(S, other(S.current)), own: true, pulse: lastTurnShots(S).map((s) => s.cell), label: 'My sky' })}
         <div class="side"><div><h3>My sky</h3>${fleet(p.colour, mine)}</div><div><h3>Enemy sky</h3>${fleet(o.colour, theirs)}</div></div></div>
-      <div class="enemy">${boardHTML({ planes: S.settings.revealDowned ? o.planes.filter((x) => isDown(x, p.shots)) : [], colour: o.colour,
-    shots: p.shots, revealed: p.revealed, grey: p.hintGrey, target, pulse: n === 0 ? thisTurnShots(S).map((s) => s.cell) : S.unseenResult ? [S.unseenResult.cell] : [], pop: popped, pickable: n > 0, label: 'Enemy sky' })}</div>
+      <div class="enemy">${boardHTML({ planes: knownPlanes(S, S.current), colour: o.colour,
+    shots: p.shots, revealed: p.revealed, mapped: mapped(S, S.current), grey: p.hintGrey, target, pulse: n === 0 ? thisTurnShots(S).map((s) => s.cell) : S.unseenResult ? [S.unseenResult.cell] : [], pop: popped, pickable: n > 0, label: 'Enemy sky' })}</div>
       <div class="actions">${main}</div>`;
   },
   ready(app) {

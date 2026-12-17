@@ -13,17 +13,20 @@ const TABLE = ALL_PLACEMENTS.map((p) => {
   return { head: squares[0], squares, mask: maskOf(squares) };
 });
 
-// shots: [{ cell, result }], revealed: [[r, c]] from the spy. Returns a Set of square indexes.
-export function possibleSquares(shots, revealed = []) {
+// shots: [{ cell, result }], revealed: [[r, c]] from the spy, known: planes the shooter sees in full.
+// Returns a Set of square indexes.
+export function possibleSquares(shots, { revealed = [], known = [] } = {}) {
   const at = (result) => shots.filter((s) => s.result === result).map((s) => idx(s.cell));
   const miss = new Set(at('miss'));
   const down = new Set(at('down'));
-  const body = new Set([...at('hit'), ...revealed.map(idx)]);
+  const body = new Set([...at('hit'), ...revealed.map(idx), ...known.flatMap((p) => planeCells(p).slice(1).map(idx))]);
+  const seen = known.map((p) => planeCells(p).map(idx));
 
   // A single plane is ruled out by a miss, by a known non-head square under its head,
-  // or by a known head under any of its other squares.
+  // or by a known head under any of its other squares. A plane seen in full leaves room for itself only.
   const fits = TABLE.filter((p) => !body.has(p.head)
-    && p.squares.every((s, k) => !miss.has(s) && (k === 0 || !down.has(s))));
+    && p.squares.every((s, k) => !miss.has(s) && (k === 0 || !down.has(s)))
+    && seen.every((k) => k.every((s, i) => s === p.squares[i]) || !k.some((s) => p.squares.includes(s))));
   const n = fits.length;
   const M = new Uint32Array(n * WORDS);
   fits.forEach((p, i) => M.set(p.mask, i * WORDS));
@@ -57,8 +60,8 @@ export function possibleSquares(shots, revealed = []) {
 }
 
 // Squares to grey out: impossible and not yet shot. Returns [[r, c], ...].
-export function impossibleSquares(shots, revealed = []) {
-  const possible = possibleSquares(shots, revealed);
+export function impossibleSquares(shots, seen) {
+  const possible = possibleSquares(shots, seen);
   const shot = new Set(shots.map((s) => idx(s.cell)));
   const out = [];
   for (let i = 0; i < SIZE * SIZE; i++) if (!possible.has(i) && !shot.has(i)) out.push(cellOf(i));

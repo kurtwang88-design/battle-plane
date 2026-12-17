@@ -64,6 +64,77 @@ test('R3: leaving after the first of 3 shots leaves the other 2 to fire', async 
   expect((await H.S(page)).players[0].shots).toHaveLength(4);
 });
 
+test('B1 and B5: New game asks first, and a finished game stays on Home', async ({ page }, info) => {
+  await H.open(page, info, 14); await H.ready(page);
+  await H.act(page, 'home').click();
+  const b = await H.act(page, 'setup').boundingBox();
+  for (const dy of [6, b.height / 2, b.height - 6]) { // a double tap anywhere on New game keeps the game
+    await page.mouse.dblclick(b.x + b.width / 2, b.y + dy);
+    await expect(page.locator('#app')).toHaveClass('handover');
+    await H.act(page, 'home').click();
+  }
+  await H.act(page, 'setup').click();
+  await expect(page.locator('.sheet')).toContainText('The game in progress will be lost.');
+  await page.locator('.sheet [data-act="start"]').click();
+  await expect(page.locator('#app')).toHaveClass('setup');
+  expect((await H.S(page)).players[0].planes).not.toHaveLength(0); // nothing is lost until Start
+  await H.act(page, 'home').click(); await H.act(page, 'continue').click();
+  await H.takePhone(page);
+  for (let n = 0; n < 3; n++) {
+    await H.shootAt(page, (await H.foeHeads(page))[n]);
+    if (n < 2) { await H.pass(page); await H.shootAt(page, (await H.missCells(page))[0]); await H.pass(page); }
+  }
+  await expect(page.locator('#app')).toHaveClass('gameover');
+  await H.act(page, 'home').click();
+  await expect(H.act(page, 'continue')).toHaveText('See last game');
+  await H.act(page, 'setup').click();
+  await expect(page.locator('.sheet')).toContainText('Start a new game?');
+  await page.locator('.sheet [data-act="keep"]').click();
+  await expect(page.locator('h1')).toContainText('wins!');
+});
+
+test('B2: a setting shows on the screen underneath at once', async ({ page }, info) => {
+  await H.open(page, info, 15); await H.ready(page); await H.takePhone(page);
+  await H.shootAt(page, (await H.foeHeads(page))[0]); await page.waitForSelector('.done');
+  await expect(page.locator('.enemy .m')).toHaveCount(1);
+  await H.act(page, 'settings').click();
+  await page.locator('[data-key="revealDowned"]').click();
+  await expect(page.locator('.sheet')).toHaveCount(1);
+  await expect(page.locator('.enemy .m')).toHaveCount(10);
+  await page.locator('[data-key="revealDowned"]').click();
+  await expect(page.locator('.enemy .m')).toHaveCount(1);
+});
+
+test('B3: the hint agrees with a plane shown in full', async ({ page }, info) => {
+  await H.open(page, info, 16); await H.ready(page); await H.takePhone(page);
+  await H.act(page, 'settings').click(); await page.locator('[data-key="revealDowned"]').click(); await H.act(page, 'close-sheet').click();
+  await H.shootAt(page, (await H.foeHeads(page))[0]); await H.pass(page);
+  await H.shootAt(page, (await H.missCells(page))[0]); await H.pass(page);
+  await H.act(page, 'hint').click(); await page.waitForSelector('.pop', { state: 'detached' });
+  const got = await page.evaluate(async () => {
+    const { impossibleSquares } = await import('./js/hint.js'); const { planeCells, idx } = await import('./js/rules.js');
+    const { S } = window.__bp; const p = S.players[0], known = [S.players[1].planes[0]];
+    return { grey: p.hintGrey.map(idx).sort(), want: impossibleSquares(p.shots, { known }).map(idx).sort(), plane: known.flatMap(planeCells).map(idx) };
+  });
+  expect(got.grey).toEqual(got.want);
+  for (const i of got.plane) { expect(got.grey).not.toContain(i); await expect(page.locator(`.enemy [data-i="${i}"]`)).toBeDisabled(); }
+});
+
+test('B4: leaving during the winning shot hides the boards', async ({ page }, info) => {
+  await H.open(page, info, 17); await H.ready(page); await H.takePhone(page);
+  for (let n = 0; n < 2; n++) {
+    await H.shootAt(page, (await H.foeHeads(page))[n]); await H.pass(page);
+    await H.shootAt(page, (await H.missCells(page))[0]); await H.pass(page);
+  }
+  await fireAndLeave(page, (await H.foeHeads(page))[2], () => !!document.querySelector('.bomb'));
+  await expect(page.locator('h1')).toHaveText('Game over!');
+  await page.waitForTimeout(2500); // the cancelled animation must not bring anything back
+  expect(await H.boards(page)).toBe(0);
+  await H.act(page, 'show').click();
+  await expect(page.locator('h1')).toContainText('wins!');
+  await expect(page.locator('.board')).toHaveCount(2);
+});
+
 test('a full game from setup to game over, then play again', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));

@@ -1,6 +1,6 @@
 import { boardHTML } from '../board.js';
 import { esc, room, tutu } from '../ui.js';
-import { playAgain, other } from '../state.js';
+import { playAgain, other, resultSeen } from '../state.js';
 import { hasWon, SIZE } from '../rules.js';
 
 const many = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -15,6 +15,10 @@ export default {
     app.root.style.setProperty('--sq', `${Math.min(26, Math.floor((w - 56) / 2 / SIZE))}px`);
   },
   html({ S }) {
+    if (S.unseenResult) { // the phone was left before the winning shot was told, so no boards yet
+      return `<div class="grow"></div>${tutu('tutu-cheer')}<h1>Game over!</h1><div class="grow"></div>
+        <button class="big green cover" data-act="show"><span data-fit="28">Tap to see the boards</span></button>`;
+    }
     const w = S.players.findIndex((p) => hasWon(p.shots));
     const win = S.players[w], lose = S.players[other(w)];
     const bits = Array.from({ length: 40 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i * 0.17) % 3}s;background:hsl(${i * 47} 90% 60%)"></i>`).join('');
@@ -29,7 +33,8 @@ export default {
       <div class="pair"><button class="big white" data-act="home">Home</button><button class="big green wide" data-act="again">Play again</button></div>`;
   },
   act: {
-    home(app) { app.S.phase = 'setup'; app.commit(); app.go('home'); },
+    show(app) { resultSeen(app.S); app.commit(); app.render(); },
+    home: (app) => app.go('home'), // the finished game stays saved until a new one starts,
     again(app) { playAgain(app.S); app.commit(); app.render(); },
   },
 };

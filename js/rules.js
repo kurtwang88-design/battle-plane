@@ -88,6 +88,10 @@ export const isDown = (plane, shots) => shotAt(shots, plane.head);
 export const planesLeft = (planes, shots) => planes.filter((p) => !isDown(p, shots)).length;
 export const hasWon = (shots) => shots.filter((s) => s.result === 'down').length >= PLANES;
 
+// Every square of every downed plane that hasn't been shot: what a player sees when whole planes are shown.
+export const mappedCells = (planes, shots) =>
+  planes.filter((p) => isDown(p, shots)).flatMap(planeCells).filter((c) => !shotAt(shots, c));
+
 export function canShoot(cell, shots, grey = []) {
   return inBoard(cell) && !shotAt(shots, cell) && !grey.some((g) => idx(g) === idx(cell));
 }

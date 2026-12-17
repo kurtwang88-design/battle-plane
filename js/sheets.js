@@ -39,7 +39,7 @@ const settings = {
     ${screen === 'home' ? `<button class="row danger" data-act="reset">${sure ? 'Tap again to erase the game and names' : 'Reset everything'}</button>` : ''}
     <p class="note">Credits: pictures made with Recraft. Starring Tutu. Thank you for playing!</p>`,
   act: {
-    toggle(app, el) { const k = el.dataset.key; app.S.settings[k] = !app.S.settings[k]; app.commit(); app.sheet('settings', true); },
+    toggle(app, el) { const k = el.dataset.key; app.S.settings[k] = !app.S.settings[k]; app.commit(); app.render(); app.sheet('settings', true); },
     leave(app) { if (inGame(app.S)) putAway(app.S); app.commit(); app.go('home'); },
     reset(app) {
       if (!sure) { sure = true; app.sheet('settings', true); return; }
@@ -50,4 +50,14 @@ const settings = {
     },
   },
 };
-export const SHEETS = { gm, settings };
+// "Keep playing" sits over the New game button on Home, so an accidental second tap is harmless.
+const newgame = {
+  html({ S }) {
+    const over = S.phase === 'gameover';
+    return `<h2>Start a new game?</h2><p class="ask">${over ? 'The last game' : 'The game in progress'} will be lost.</p>
+      <button class="big green keep" data-act="keep">${over ? 'See last game' : 'Keep playing'}</button>
+      <button class="startnew red" data-act="start">Start new</button>`;
+  },
+  act: { keep: (app) => app.go(null), start: (app) => app.go('setup') },
+};
+export const SHEETS = { gm, settings, newgame };
