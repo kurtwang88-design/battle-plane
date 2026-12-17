@@ -1,15 +1,19 @@
 import { boardHTML } from '../board.js';
 import { esc, room, wait } from '../ui.js';
-import { me, foe, fire, canPick, useHint, endTurn, isGM, lastTurnShots, stillFlying, other } from '../state.js';
+import { me, foe, fire, canPick, useHint, endTurn, isGM, lastTurnShots, thisTurnShots, resultSeen, stillFlying, other } from '../state.js';
 import { squareName, cellOf, isDown, idx, SIZE } from '../rules.js';
 import { line, POSE } from '../tutu.js';
 import { sound, speak } from '../fx.js';
 
-let target = null, busy = false, popped = [];
+let target = null, busy = false, run = 0, popped = [];
 export const popNext = (cell) => popped.push(cell);
 
 const SAY = { miss: 'Miss!', hit: 'Hit!', down: 'Plane down!' };
 function banner(S) {
+  if (S.shotsLeftThisTurn === 0) {
+    const mine = thisTurnShots(S).map((s) => `${squareName(s.cell)}: ${SAY[s.result]}`);
+    return ['tutu-wave', `You fired at ${mine.join(' ')}`, mine.length > 2 ? 'long' : ''];
+  }
   const shots = lastTurnShots(S), who = esc(foe(S).name);
   if (!shots.length) return ['tutu-wave', 'Find the enemy planes!'];
   if (shots.some((s) => s.result === 'down')) {
@@ -23,44 +27,64 @@ function banner(S) {
 const fleet = (colour, left) => `<div class="fleet" aria-label="${left} planes flying">${[0, 1, 2].map((i) =>
   `<img src="art/plane-side-${colour}.webp" alt="" class="${i < left ? '' : 'gone'}">`).join('')}</div>`;
 
-async function shoot(app) {
-  const { S, root } = app;
-  if (busy || !target) return;
-  const cell = target, me0 = S.current;
-  const result = fire(S, cell);
-  if (!result) return;
+// Only one animation runs at a time. A newer one, or leaving the screen, makes the old one stop.
+async function animate(app, steps) {
+  const mine = ++run;
+  let finished = false;
   busy = true;
-  target = null;
-  app.commit(); // saved before the animation, so closing the app can't undo a shot
-  const token = app.token;
-  const alive = () => token === app.token;
+  try { finished = await steps(() => run === mine); } finally { if (run === mine) busy = false; }
+  if (finished && run === mine) app.render();
+}
+const lock = (root) => {
   root.querySelector('.actions').classList.add('off');
   root.querySelectorAll('.enemy .sq').forEach((b) => { b.disabled = true; });
-  const sq = root.querySelector(`.enemy [data-i="${idx(cell)}"]`);
-  sq.insertAdjacentHTML('beforeend', '<img class="bomb" src="art/fx-bomb.webp" alt="">');
-  sound(S, 'drop');
-  await wait(800);
-  if (!alive()) return;
-  sq.classList.remove('target');
-  sq.innerHTML = `<i class="m ${result} boom"></i>`;
+};
+// Tutu tells the result. Only then does the shot count as seen.
+async function tell(app, { cell, result }, alive) {
+  const { S } = app;
   sound(S, result);
   speak(S, `${squareName(cell)}. ${SAY[result]}`);
-  const left = stillFlying(S, other(me0));
   await wait(350);
-  if (!alive()) return;
-  await app.pop(POSE[result], line(result, left), { miss: 'Miss', hit: 'Hit!', down: 'Plane down!' }[result]);
-  if (!alive()) return;
+  if (!alive()) return false;
+  await app.pop(POSE[result], line(result, stillFlying(S, other(S.current))), { miss: 'Miss', hit: 'Hit!', down: 'Plane down!' }[result]);
+  if (!alive()) return false;
+  resultSeen(S);
+  app.commit();
   if (S.phase === 'gameover') sound(S, 'win');
   else if (S.shotsLeftThisTurn > 0) await app.pop('tutu-wow', 'One more shot!');
-  if (!alive()) return;
-  busy = false;
-  app.render();
+  return alive();
 }
+function shoot(app) {
+  const { S, root } = app;
+  if (busy || !target) return;
+  const cell = target;
+  const result = fire(S, cell);
+  if (!result) return;
+  target = null;
+  app.commit(); // saved before the animation, so closing the app can't undo a shot
+  animate(app, async (alive) => {
+    lock(root);
+    const sq = root.querySelector(`.enemy [data-i="${idx(cell)}"]`);
+    sq.insertAdjacentHTML('beforeend', '<img class="bomb" src="art/fx-bomb.webp" alt="">');
+    sound(S, 'drop');
+    await wait(800);
+    if (!alive()) return false;
+    sq.classList.remove('target');
+    sq.innerHTML = `<i class="m ${result} boom"></i>`;
+    return tell(app, { cell, result }, alive);
+  });
+}
+// The phone was left before the player saw this result: the square pulses, then Tutu tells it.
+const replay = (app) => animate(app, async (alive) => {
+  lock(app.root);
+  await wait(900);
+  return alive() && tell(app, app.S.unseenResult, alive);
+});
 
 export default {
   cls: 'turn',
-  open() { target = null; busy = false; },
-  close() { target = null; busy = false; popped = []; },
+  open() { target = null; busy = false; run += 1; },
+  close() { target = null; busy = false; run += 1; popped = []; },
   layout(app) {
     const { w, h } = room(app.root);
     // 44 top bar, 40 banner, 76 actions, 2 × 16 labels, 6 gap, 4 spare
@@ -71,7 +95,7 @@ export default {
     app.root.style.setProperty('--m', `${m}px`);
   },
   html({ S }) {
-    const p = me(S), o = foe(S), [pose, text] = banner(S), n = S.shotsLeftThisTurn;
+    const p = me(S), o = foe(S), [pose, text, long] = banner(S), n = S.shotsLeftThisTurn;
     const mine = stillFlying(S, S.current), theirs = stillFlying(S, other(S.current));
     if (target && !canPick(S, target)) target = null;
     const main = n === 0
@@ -81,14 +105,17 @@ export default {
     return `
       <header class="top"><h2 data-fit="26">✈️ ${esc(p.name)}'s turn</h2>
         ${isGM(S) ? '<button class="gm" data-act="gm">✨ GM</button>' : ''}<button class="icon" data-act="settings" aria-label="Settings">⚙︎</button></header>
-      <div class="banner"><img src="art/${pose}.webp" alt=""><p data-fit="28">${text}</p></div>
+      <div class="banner"><img src="art/${pose}.webp" alt=""><p class="${long || ''}" data-fit="28">${text}</p></div>
       <div class="mine">${boardHTML({ planes: p.planes, colour: p.colour, shots: o.shots, revealed: o.revealed, pulse: lastTurnShots(S).map((s) => s.cell), label: 'My sky' })}
         <div class="side"><div><h3>My sky</h3>${fleet(p.colour, mine)}</div><div><h3>Enemy sky</h3>${fleet(o.colour, theirs)}</div></div></div>
       <div class="enemy">${boardHTML({ planes: S.settings.revealDowned ? o.planes.filter((x) => isDown(x, p.shots)) : [], colour: o.colour,
-    shots: p.shots, revealed: p.revealed, grey: p.hintGrey, target, pop: popped, pickable: n > 0, label: 'Enemy sky' })}</div>
+    shots: p.shots, revealed: p.revealed, grey: p.hintGrey, target, pulse: n === 0 ? thisTurnShots(S).map((s) => s.cell) : S.unseenResult ? [S.unseenResult.cell] : [], pop: popped, pickable: n > 0, label: 'Enemy sky' })}</div>
       <div class="actions">${main}</div>`;
   },
-  ready() { popped = []; },
+  ready(app) {
+    popped = [];
+    if (app.S.unseenResult && !busy) replay(app);
+  },
   act: {
     pick(app, el) {
       const cell = cellOf(Number(el.dataset.i));

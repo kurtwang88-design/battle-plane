@@ -24,6 +24,7 @@ export const defaults = () => ({
   shotsLeftThisTurn: 0,
   cards: [], // power-up cards still to show: { kind, cell? }
   lastShot: null,
+  unseenResult: null, // { cell, result } of a shot whose result pop-up hasn't finished yet
   settings: { sound: false, speak: false, holdToStart: true, revealDowned: false },
 });
 
@@ -50,7 +51,7 @@ export const stillFlying = (S, i) => planesLeft(S.players[i].planes, S.players[o
 // players: [{ name, role, colour }]. Whoever goes first also hides their planes first.
 export function newGame(S, players, firstPlayer) {
   S.players = players.map((p) => player(p.name, p.role, p.colour));
-  Object.assign(S, { firstPlayer, current: firstPlayer, turnNo: 1, turnStarted: false, shotsLeftThisTurn: 0, cards: [], lastShot: null, phase: 'handover' });
+  Object.assign(S, { firstPlayer, current: firstPlayer, turnNo: 1, turnStarted: false, shotsLeftThisTurn: 0, cards: [], lastShot: null, unseenResult: null, phase: 'handover' });
 }
 export const playAgain = (S) => newGame(S, S.players, other(S.firstPlayer));
 
@@ -96,6 +97,7 @@ export function fire(S, cell) {
   const result = shotResult(foe(S).planes, cell);
   me(S).shots.push({ cell, result, turn: S.turnNo });
   S.lastShot = { by: S.current, cell, result };
+  S.unseenResult = { cell, result };
   S.shotsLeftThisTurn -= 1;
   if (hasWon(me(S).shots)) { S.phase = 'gameover'; S.shotsLeftThisTurn = 0; }
   return result;
@@ -118,10 +120,15 @@ export function endTurn(S) {
   S.current = other(S.current);
   S.turnNo += 1;
   S.turnStarted = false;
+  S.unseenResult = null;
   S.phase = 'handover';
 }
 
 export function sendHelp(S, kind) { if (isGM(S)) foe(S).pending = send(kind, me(S).planes, foe(S)); }
 export function cancelHelp(S, kind) { if (isGM(S)) foe(S).pending = cancel(kind, foe(S)); }
 
+export const resultSeen = (S) => { S.unseenResult = null; };
+// The current player has fired everything and only has to pass the phone.
+export const turnFinished = (S) => me(S).ready && S.turnStarted && S.shotsLeftThisTurn === 0;
+export const thisTurnShots = (S) => me(S).shots.filter((s) => s.turn === S.turnNo);
 export const lastTurnShots = (S) => foe(S).shots.filter((s) => s.turn === S.turnNo - 1);

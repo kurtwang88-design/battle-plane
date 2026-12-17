@@ -7,6 +7,63 @@ const hidePage = (page) => page.evaluate(() => {
   delete document.hidden;
 });
 
+// Fires for real (normal speed), then leaves the app once `when` is true.
+async function fireAndLeave(page, cell, when) {
+  await page.evaluate(() => { window.__bp.fast = false; });
+  await H.shootAt(page, cell);
+  await page.waitForFunction(when);
+  await hidePage(page);
+  expect(await H.boards(page)).toBe(0);
+}
+
+test('R3: leaving while the bomb falls replays the result, then the turn can be finished', async ({ page }, info) => {
+  await H.open(page, info, 12); await H.ready(page); await H.takePhone(page);
+  await fireAndLeave(page, (await H.missCells(page))[0], () => !!document.querySelector('.bomb'));
+  await expect(page.locator('.sign')).toContainText('finish');
+  await expect(page.locator('[data-hold]')).toContainText('see my shot');
+  await H.takePhone(page);
+  await expect(page.locator('.pop')).toContainText('Miss');
+  await page.locator('.pop').click();
+  await expect(page.locator('.banner')).toContainText(/You fired at [A-J]\d+: Miss!/);
+  await expect(page.locator('.enemy .pulse')).toHaveCount(1);
+  await H.pass(page);
+  expect((await H.S(page)).current).toBe(1);
+});
+
+test('R3: leaving after the result but before Done does not replay it', async ({ page }, info) => {
+  await H.open(page, info, 12); await H.ready(page); await H.takePhone(page);
+  await H.shootAt(page, (await H.foeHeads(page))[0]);
+  await page.waitForSelector('.done');
+  await hidePage(page);
+  await expect(page.locator('.sign')).toContainText('finish');
+  await page.evaluate(() => { window.__bp.fast = false; });
+  await H.takePhone(page);
+  await page.waitForTimeout(1200);
+  await expect(page.locator('.pop')).toHaveCount(0);
+  await expect(page.locator('.banner')).toContainText('Plane down!');
+  await expect(H.act(page, 'done')).toBeEnabled();
+});
+
+test('R3: leaving after the first of 3 shots leaves the other 2 to fire', async ({ page }, info) => {
+  await H.open(page, info, 12); await H.ready(page); await H.takePhone(page);
+  await H.shootAt(page, (await H.missCells(page))[0]); await H.pass(page);
+  await H.act(page, 'gm').click();
+  for (let i = 0; i < 2; i++) await page.locator('[data-act="send"][data-kind="extraShots"]').click();
+  await H.act(page, 'close-sheet').click();
+  await H.shootAt(page, (await H.missCells(page))[0]); await H.pass(page); await H.act(page, 'ok').click();
+  await fireAndLeave(page, (await H.missCells(page))[0], () => !!document.querySelector('.bomb'));
+  await expect(page.locator('.sign')).not.toContainText('finish');
+  await page.evaluate(() => { window.__bp.fast = true; });
+  await H.takePhone(page);
+  for (let i = 0; i < 2; i++) {
+    await page.waitForFunction(() => !document.querySelector('.pop') && document.querySelector('.fire') && !document.querySelector('.actions.off'));
+    await H.shootAt(page, (await H.missCells(page))[0]);
+  }
+  await page.waitForSelector('.done');
+  await expect(page.locator('.enemy .pulse')).toHaveCount(3);
+  expect((await H.S(page)).players[0].shots).toHaveLength(4);
+});
+
 test('a full game from setup to game over, then play again', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));

@@ -70,3 +70,20 @@ test('play again swaps who goes first; a broken save starts fresh', () => {
   assert.equal(G.migrate(null).phase, 'setup');
   assert.equal(G.migrate({ version: 99 }).phase, 'setup');
 });
+
+test('R3: leaving right after firing keeps the result until it has been seen', () => {
+  G.seed(4);
+  const S = begin();
+  G.takePhone(S);
+  assert.equal(S.shotsLeftThisTurn, 1);
+  const result = G.fire(S, [0, 0]);
+  G.putAway(S);
+  assert.equal(G.turnFinished(S), true);
+  G.takePhone(S);
+  assert.equal(S.phase, 'turn');
+  assert.equal(S.shotsLeftThisTurn, 0);
+  assert.deepEqual(S.unseenResult, { cell: [0, 0], result });
+  G.resultSeen(S);
+  assert.equal(S.unseenResult, null);
+  assert.deepEqual(G.thisTurnShots(S).map((x) => x.cell), [[0, 0]]);
+});
