@@ -19,6 +19,7 @@ export const defaults = () => ({
   version: VERSION,
   phase: 'setup', // setup | place | handover | powerups | turn | gameover
   players: [player('Kid', 'kid', 'red'), player('Grown-up', 'adult', 'blue')],
+  planeCount: 3, // planes each, for the whole game: 1, 2 or 3
   current: 0, firstPlayer: 0, turnNo: 1,
   turnStarted: false, // power-ups for this turn already handed out
   shotsLeftThisTurn: 0,
@@ -55,11 +56,11 @@ export const knownPlanes = (S, i) => (S.settings.revealDowned ? S.players[other(
 export const mapped = (S, i) => mappedCells(knownPlanes(S, i), S.players[i].shots);
 
 // players: [{ name, role, colour }]. Whoever goes first also hides their planes first.
-export function newGame(S, players, firstPlayer) {
+export function newGame(S, players, firstPlayer, planeCount) {
   S.players = players.map((p) => player(p.name, p.role, p.colour));
-  Object.assign(S, { firstPlayer, current: firstPlayer, turnNo: 1, turnStarted: false, shotsLeftThisTurn: 0, cards: [], lastShot: null, unseenResult: null, phase: 'handover' });
+  Object.assign(S, { planeCount, firstPlayer, current: firstPlayer, turnNo: 1, turnStarted: false, shotsLeftThisTurn: 0, cards: [], lastShot: null, unseenResult: null, phase: 'handover' });
 }
-export const playAgain = (S) => newGame(S, S.players, other(S.firstPlayer));
+export const playAgain = (S) => newGame(S, S.players, other(S.firstPlayer), S.planeCount);
 
 // Anything private on screen is put away; the same player carries on after the hand-over screen.
 export function putAway(S) {
@@ -88,7 +89,7 @@ export function nextCard(S) {
 }
 
 export function placementDone(S) {
-  if (S.phase !== 'place' || !validLayout(me(S).planes)) return false;
+  if (S.phase !== 'place' || !validLayout(me(S).planes, S.planeCount)) return false;
   me(S).ready = true;
   S.current = other(S.current);
   S.phase = 'handover';
@@ -105,7 +106,7 @@ export function fire(S, cell) {
   S.lastShot = { by: S.current, cell, result };
   S.unseenResult = { cell, result };
   S.shotsLeftThisTurn -= 1;
-  if (hasWon(me(S).shots)) { S.phase = 'gameover'; S.shotsLeftThisTurn = 0; }
+  if (hasWon(me(S).shots, S.planeCount)) { S.phase = 'gameover'; S.shotsLeftThisTurn = 0; }
   return result;
 }
 
@@ -115,7 +116,7 @@ export function useHint(S) {
   if (S.phase !== 'turn' || p.role !== 'kid') return 0;
   const grey = new Map(p.hintGrey.map((c) => [idx(c), c]));
   const before = grey.size;
-  for (const c of impossibleSquares(p.shots, { revealed: p.revealed, known: knownPlanes(S, S.current) })) grey.set(idx(c), c);
+  for (const c of impossibleSquares(p.shots, { count: S.planeCount, revealed: p.revealed, known: knownPlanes(S, S.current) })) grey.set(idx(c), c);
   p.hintGrey = [...grey.values()];
   p.hintsUsed += 1;
   return grey.size - before;

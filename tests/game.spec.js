@@ -114,7 +114,7 @@ test('B3: the hint agrees with a plane shown in full', async ({ page }, info) =>
   const got = await page.evaluate(async () => {
     const { impossibleSquares } = await import('./js/hint.js'); const { planeCells, idx } = await import('./js/rules.js');
     const { S } = window.__bp; const p = S.players[0], known = [S.players[1].planes[0]];
-    return { grey: p.hintGrey.map(idx).sort(), want: impossibleSquares(p.shots, { known }).map(idx).sort(), plane: known.flatMap(planeCells).map(idx) };
+    return { grey: p.hintGrey.map(idx).sort(), want: impossibleSquares(p.shots, { count: S.planeCount, known }).map(idx).sort(), plane: known.flatMap(planeCells).map(idx) };
   });
   expect(got.grey).toEqual(got.want);
   for (const i of got.plane) { expect(got.grey).not.toContain(i); await expect(page.locator(`.enemy [data-i="${i}"]`)).toBeDisabled(); }
@@ -135,18 +135,24 @@ test('B4: leaving during the winning shot hides the boards', async ({ page }, in
   await expect(page.locator('.board')).toHaveCount(2);
 });
 
-test('a full game from setup to game over, then play again', async ({ page }, info) => {
+for (const count of [1, 2, 3]) test(`R1: a full game with ${count} planes, then play again`, async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await H.open(page, info, 3);
-  await H.ready(page, { names: ['Mimi', 'Dad'] });
+  await H.act(page, 'setup').click();
+  await expect(page.locator('[data-act="count"][aria-pressed="true"]')).toHaveText('3'); // 3 on every visit
+  await page.locator('[data-act="count"][data-n="1"]').click();
+  await H.act(page, 'home').click();
+  await H.ready(page, { names: ['Mimi', 'Dad'], planes: count });
   await H.takePhone(page);
-  for (let n = 0; n < 3; n++) {
+  await expect(page.locator('.fleet').first().locator('img')).toHaveCount(count);
+  await expect(page.locator('.mine .plane')).toHaveCount(count);
+  for (let n = 0; n < count; n++) {
     await expect(page.locator('.gm')).toHaveCount(0);
     await expect(page.locator('.hint')).toHaveCount(1);
     await H.shootAt(page, (await H.foeHeads(page))[n]);
-    if (n === 2) break;
+    if (n === count - 1) break;
     await H.pass(page);
     await expect(page.locator('.gm')).toHaveCount(1);
     await expect(page.locator('.hint')).toHaveCount(0);
@@ -156,9 +162,17 @@ test('a full game from setup to game over, then play again', async ({ page }, in
   await expect(page.locator('#app')).toHaveClass('gameover');
   await expect(page.locator('h1')).toHaveText('Mimi wins!');
   await expect(page.locator('.board')).toHaveCount(2);
+  await expect(page.locator('.both')).toContainText(`${count} ${count === 1 ? 'plane' : 'planes'} down`);
   await expect(page.locator('main')).not.toContainText(/lose|ammo|spy/i);
   await H.act(page, 'again').click();
   await expect(page.locator('.sign')).toContainText('Dad');
+  await H.takePhone(page); // the same number of planes again
+  await expect(page.locator('h2')).toHaveText(`Dad, hide your ${count} ${count === 1 ? 'plane' : 'planes'}!`);
+  await expect(page.locator('[data-tray]')).toHaveCount(count);
+  await expect(H.act(page, 'done')).toBeDisabled();
+  await H.act(page, 'shuffle').click();
+  await expect(page.locator('.plane')).toHaveCount(count);
+  await expect(H.act(page, 'done')).toBeEnabled();
   expect(errors).toEqual([]);
 });
 
@@ -302,7 +316,7 @@ test('hint: grey squares cannot be picked, and it is quick', async ({ page }, in
   const ms = await page.evaluate(async () => {
     const { possibleSquares } = await import('./js/hint.js');
     const t = performance.now();
-    for (let i = 0; i < 20; i++) possibleSquares([]);
+    for (let i = 0; i < 20; i++) possibleSquares([], { count: 3 });
     return (performance.now() - t) / 20;
   });
   console.log(`hint worst case in WebKit: ${ms.toFixed(2)} ms`);

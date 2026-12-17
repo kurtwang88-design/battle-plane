@@ -43,6 +43,12 @@ main { height:100%; display:flex; flex-direction:column; }
 .roles b { display:block; font-size:28px; } .roles [aria-pressed=true] { background:var(--yellow); box-shadow:inset 0 0 0 3px var(--ink); }
 .first { opacity:.55; } .first[aria-pressed=true] { opacity:1; box-shadow:0 0 0 5px var(--yellow); }
 
+.counts { display:flex; gap:10px; } .counts button { position:relative; flex:1; min-width:0; min-height:80px; border-radius:20px; background:#ffffffd9; border:5px solid #ffffff00; display:grid; align-content:center; justify-items:center; gap:2px; }
+.counts span { display:flex; justify-content:center; height:30px; } .counts img { width:32px; height:30px; object-fit:contain; } .counts img+img { margin-left:-3px; } .counts b { font-size:30px; line-height:1; }
+.counts [aria-pressed=true] { background:var(--yellow); border-color:var(--ink); }
+.counts [aria-pressed=true]::after { content:"✓"; position:absolute; right:-9px; bottom:-9px; width:28px; height:28px; border-radius:50%; background:var(--green); color:#fff; font-size:19px; font-weight:900; line-height:28px; box-shadow:0 0 0 3px #fff; }
+@media (max-height:760px) { .setup main { gap:8px; } .setup .swap img { height:60px; } }
+
 /* Hand-over */
 .handover::before { content:""; position:absolute; inset:0; background:url(art/bg-sky.webp) center/cover; filter:blur(7px); }
 .handover main { position:relative; align-items:center; justify-content:center; gap:18px; padding:0 18px; text-align:center; }

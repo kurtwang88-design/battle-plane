@@ -1,7 +1,6 @@
 // Classic 炸飞机 rules: shapes, placement, shots, win check. Pure functions, no DOM.
 // A square is an index 0..99 (row * 10 + column). A plane is { head: [r, c], dir }.
 export const SIZE = 10;
-export const PLANES = 3;
 export const DIRS = ['U', 'R', 'D', 'L'];
 const COLS = 'ABCDEFGHIJ';
 
@@ -31,8 +30,8 @@ export function canPlace(plane, others = []) {
   return planeCells(plane).every((c) => !taken.has(idx(c)));
 }
 
-export const validLayout = (planes) =>
-  planes.length === PLANES && planes.every((p, i) => canPlace(p, planes.slice(0, i)));
+export const validLayout = (planes, count) =>
+  planes.length === count && planes.every((p, i) => canPlace(p, planes.slice(0, i)));
 
 // Next clockwise direction that fits about the same head, or null if none does.
 export function rotate(plane, others = []) {
@@ -61,15 +60,15 @@ export function seededRandom(seed) {
   };
 }
 
-export function randomLayout(rnd = secureRandom) {
+export function randomLayout(count, rnd = secureRandom) {
   for (;;) {
     const planes = [];
-    while (planes.length < PLANES) {
+    while (planes.length < count) {
       const free = ALL_PLACEMENTS.filter((p) => canPlace(p, planes));
       if (!free.length) break;
       planes.push(pick(free, rnd));
     }
-    if (planes.length === PLANES) return planes.map((p) => ({ head: [...p.head], dir: p.dir }));
+    if (planes.length === count) return planes.map((p) => ({ head: [...p.head], dir: p.dir }));
   }
 }
 
@@ -86,7 +85,7 @@ export function shotResult(planes, cell) {
 const shotAt = (shots, cell) => shots.some((s) => idx(s.cell) === idx(cell));
 export const isDown = (plane, shots) => shotAt(shots, plane.head);
 export const planesLeft = (planes, shots) => planes.filter((p) => !isDown(p, shots)).length;
-export const hasWon = (shots) => shots.filter((s) => s.result === 'down').length >= PLANES;
+export const hasWon = (shots, count) => shots.filter((s) => s.result === 'down').length >= count;
 
 // Every square of every downed plane that hasn't been shot: what a player sees when whole planes are shown.
 export const mappedCells = (planes, shots) =>

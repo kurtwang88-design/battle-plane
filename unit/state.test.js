@@ -3,18 +3,18 @@ import assert from 'node:assert/strict';
 import * as G from '../js/state.js';
 import * as R from '../js/rules.js';
 
-const begin = (roles = ['kid', 'adult'], first = 0) => {
+const begin = (roles = ['kid', 'adult'], first = 0, count = 3) => {
   const S = G.defaults();
-  G.newGame(S, [{ name: 'A', role: roles[0], colour: 'red' }, { name: 'B', role: roles[1], colour: 'blue' }], first);
-  for (let i = 0; i < 2; i++) { G.takePhone(S); G.me(S).planes = R.randomLayout(G.random); assert.ok(G.placementDone(S)); }
+  G.newGame(S, [{ name: 'A', role: roles[0], colour: 'red' }, { name: 'B', role: roles[1], colour: 'blue' }], first, count);
+  for (let i = 0; i < 2; i++) { G.takePhone(S); G.me(S).planes = R.randomLayout(count, G.random); assert.ok(G.placementDone(S)); }
   return S;
 };
 const anyCell = (S) => R.pick(Array.from({ length: 100 }, (_, i) => R.cellOf(i)).filter((c) => G.canPick(S, c)), G.random);
 
-test('300 random full games reach game over with legal turns, saved and reloaded at every step', () => {
+test('300 random full games with 1, 2 and 3 planes reach game over with legal turns, saved and reloaded at every step', () => {
   G.seed(11);
   for (let g = 0; g < 300; g++) {
-    let S = begin(g % 3 ? ['kid', 'adult'] : ['kid', 'kid'], g % 2);
+    let S = begin(g % 3 ? ['kid', 'adult'] : ['kid', 'kid'], g % 2, 1 + (g % 3));
     assert.equal(S.current, g % 2);
     for (let steps = 0; S.phase !== 'gameover'; steps++) {
       assert.ok(steps < 2000);
@@ -27,7 +27,7 @@ test('300 random full games reach game over with legal turns, saved and reloaded
       if (G.isGM(S) && G.random() < 0.3) G.sendHelp(S, G.random() < 0.5 ? 'spy' : 'extraShots');
       assert.ok(G.fire(S, anyCell(S)));
     }
-    assert.equal(S.players.filter((p) => R.hasWon(p.shots)).length, 1);
+    assert.equal(S.players.filter((p) => R.hasWon(p.shots, S.planeCount)).length, 1);
   }
 });
 
@@ -63,8 +63,9 @@ test('roles: only a kid gets hints, only a grown-up facing a kid can send help',
 });
 
 test('play again swaps who goes first; a broken save starts fresh', () => {
-  const S = begin();
+  const S = begin(['kid', 'adult'], 0, 2);
   G.playAgain(S);
+  assert.equal(S.planeCount, 2);
   assert.equal(S.firstPlayer, 1);
   assert.equal(S.players[0].planes.length, 0);
   assert.equal(G.migrate(null).phase, 'setup');

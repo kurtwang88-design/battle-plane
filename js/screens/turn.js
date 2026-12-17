@@ -24,7 +24,7 @@ function banner(S) {
   const hits = shots.filter((s) => s.result === 'hit').length;
   return ['tutu-wow', `${who} shot ${shots.length} times: ${hits} ${hits === 1 ? 'hit' : 'hits'}`];
 }
-const fleet = (colour, left) => `<div class="fleet" aria-label="${left} planes flying">${[0, 1, 2].map((i) =>
+const fleet = (colour, left, count) => `<div class="fleet" aria-label="${left} ${left === 1 ? 'plane' : 'planes'} flying">${Array.from({ length: count }, (_, i) =>
   `<img src="art/plane-side-${colour}.webp" alt="" class="${i < left ? '' : 'gone'}">`).join('')}</div>`;
 
 // Only one animation runs at a time. A newer one, or leaving the screen, makes the old one stop.
@@ -107,7 +107,7 @@ export default {
         ${isGM(S) ? '<button class="gm" data-act="gm">✨ GM</button>' : ''}<button class="icon" data-act="settings" aria-label="Settings">⚙︎</button></header>
       <div class="banner"><img src="art/${pose}.webp" alt=""><p class="${long || ''}" data-fit="28">${text}</p></div>
       <div class="mine">${boardHTML({ planes: p.planes, colour: p.colour, shots: o.shots, revealed: o.revealed, mapped: mapped(S, other(S.current)), own: true, pulse: lastTurnShots(S).map((s) => s.cell), label: 'My sky' })}
-        <div class="side"><div><h3>My sky</h3>${fleet(p.colour, mine)}</div><div><h3>Enemy sky</h3>${fleet(o.colour, theirs)}</div></div></div>
+        <div class="side"><div><h3>My sky</h3>${fleet(p.colour, mine, S.planeCount)}</div><div><h3>Enemy sky</h3>${fleet(o.colour, theirs, S.planeCount)}</div></div></div>
       <div class="enemy">${boardHTML({ planes: knownPlanes(S, S.current), colour: o.colour,
     shots: p.shots, revealed: p.revealed, mapped: mapped(S, S.current), grey: p.hintGrey, target, pulse: n === 0 ? thisTurnShots(S).map((s) => s.cell) : S.unseenResult ? [S.unseenResult.cell] : [], pop: popped, pickable: n > 0, label: 'Enemy sky' })}</div>
       <div class="actions">${main}</div>`;

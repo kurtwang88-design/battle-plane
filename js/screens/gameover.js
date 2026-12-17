@@ -19,7 +19,7 @@ export default {
       return `<div class="grow"></div>${tutu('tutu-cheer')}<h1>Game over!</h1><div class="grow"></div>
         <button class="big green cover" data-act="show"><span data-fit="28">Tap to see the boards</span></button>`;
     }
-    const w = S.players.findIndex((p) => hasWon(p.shots));
+    const w = S.players.findIndex((p) => hasWon(p.shots, S.planeCount));
     const win = S.players[w], lose = S.players[other(w)];
     const bits = Array.from({ length: 40 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i * 0.17) % 3}s;background:hsl(${i * 47} 90% 60%)"></i>`).join('');
     return `<div class="confetti" aria-hidden="true">${bits}</div>

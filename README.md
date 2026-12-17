@@ -1,6 +1,6 @@
 # Battle Plane
 
-A two-player game of Bomb the Plane (炸飞机) for one iPhone. Each player hides 3 planes, then they pass the phone and take turns shooting a square. Hitting a plane's head knocks it down.
+A two-player game of Bomb the Plane (炸飞机) for one iPhone. Each player hides 1, 2 or 3 planes, then they pass the phone and take turns shooting a square. Hitting a plane's head knocks it down.
 
 **Play:** https://kurtwang88-design.github.io/battle-plane/
 

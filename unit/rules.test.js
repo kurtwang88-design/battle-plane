@@ -48,21 +48,23 @@ test('miss, hit and down are right for every square of every placement', () => {
   }
 });
 
-test('random layouts are valid; the third head wins; no repeat or grey shots', () => {
+for (const count of [1, 2, 3]) test(`${count} planes: random layouts are valid, the last head wins, no repeat or grey shots`, () => {
   const rnd = R.seededRandom(1);
   for (let g = 0; g < 500; g++) {
-    const planes = R.randomLayout(rnd);
-    assert.ok(R.validLayout(planes));
+    const planes = R.randomLayout(count, rnd);
+    assert.equal(planes.length, count);
+    assert.ok(R.validLayout(planes, count));
+    assert.equal(R.validLayout(planes, count % 3 + 1), false);
     const shots = [];
     planes.forEach((p, i) => {
-      assert.equal(R.hasWon(shots), false);
-      assert.equal(R.planesLeft(planes, shots), 3 - i);
+      assert.equal(R.hasWon(shots, count), false);
+      assert.equal(R.planesLeft(planes, shots), count - i);
       assert.ok(R.canShoot(p.head, shots));
       assert.equal(R.canShoot(p.head, shots, [p.head]), false);
       shots.push({ cell: p.head, result: R.shotResult(planes, p.head) });
       assert.equal(R.canShoot(p.head, shots), false);
     });
-    assert.ok(R.hasWon(shots));
+    assert.ok(R.hasWon(shots, count));
   }
   assert.equal(R.squareName([6, 2]), 'C7');
 });

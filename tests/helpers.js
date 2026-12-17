@@ -22,9 +22,10 @@ export async function takePhone(page) {
   await page.locator('[data-hold]').click({ delay: 750 });
   await expect(page.locator('#app')).not.toHaveClass('handover');
 }
-export async function start(page, { names } = {}) {
+export async function start(page, { names, planes } = {}) {
   await act(page, 'setup').click();
   if (names) for (const i of [0, 1]) await page.locator(`[data-name="${i}"]`).fill(names[i]);
+  if (planes) await page.locator(`[data-act="count"][data-n="${planes}"]`).click();
   await act(page, 'start').click();
 }
 export async function placeByShuffle(page) {

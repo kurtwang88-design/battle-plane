@@ -1,7 +1,7 @@
 import { boardHTML } from '../board.js';
 import { esc, room } from '../ui.js';
 import { me, placementDone, random } from '../state.js';
-import { randomLayout, canPlace, rotate, planeCells, inBoard, idx, PLANES, SIZE } from '../rules.js';
+import { randomLayout, canPlace, rotate, planeCells, inBoard, idx, SIZE } from '../rules.js';
 
 const LIFT = 3.6; // squares between the finger and the head, so the whole plane shows above the finger
 const TAP_PX = 8;
@@ -28,12 +28,12 @@ export default {
     app.root.style.setProperty('--sq', `${Math.max(22, Math.min(44, Math.floor((w - 28) / SIZE), Math.floor((h - 322) / SIZE)))}px`);
   },
   html({ S }) {
-    const p = me(S), done = p.planes.length === PLANES;
+    const p = me(S), n = S.planeCount, done = p.planes.length === n;
     return `
-      <h2 data-fit="28">${esc(p.name)}, hide your 3 planes!</h2>
+      <h2 data-fit="28">${esc(p.name)}, hide your ${n} ${n === 1 ? 'plane' : 'planes'}!</h2>
       <div class="stage">${boardHTML({ planes: p.planes, colour: p.colour, label: 'My sky' })}</div>
       <div class="tray">${done ? '<p>Tap a plane to turn it.</p>'
-    : Array.from({ length: PLANES - p.planes.length }, () => `<img data-tray src="art/plane-top-${p.colour}.webp" alt="Plane to place" draggable="false">`).join('')}</div>
+    : Array.from({ length: n - p.planes.length }, () => `<img data-tray src="art/plane-top-${p.colour}.webp" alt="Plane to place" draggable="false">`).join('')}</div>
       <div class="pair"><button class="big white" data-act="clear" ${p.planes.length ? '' : 'disabled'}>Clear</button>
         <button class="big yellow wide" data-act="shuffle">🔀 Shuffle</button></div>
       <button class="big green" data-act="done" ${done ? '' : 'disabled'}>Ready ✓</button>`;
@@ -106,7 +106,7 @@ export default {
   close() { drag = null; },
   act: {
     clear(app) { me(app.S).planes = []; app.commit(); app.render(); },
-    shuffle(app) { me(app.S).planes = randomLayout(random); app.commit(); app.render(); },
+    shuffle(app) { me(app.S).planes = randomLayout(app.S.planeCount, random); app.commit(); app.render(); },
     done(app) { if (placementDone(app.S)) { app.commit(); app.render(); } },
   },
 };
