@@ -1,12 +1,14 @@
 // Bottom sheets: the grown-up's ✨ GM help, and settings.
 import { esc } from './ui.js';
-import { foe, me, sendHelp, cancelHelp, defaults, inGame, putAway } from './state.js';
-import { canSend, MAX_EXTRA_SHOTS } from './powerups.js';
+import { foe, canHelp, sendHelp, cancelHelp, defaults, inGame, putAway } from './state.js';
+import { MAX_EXTRA_SHOTS } from './powerups.js';
 import { canSpeak } from './fx.js';
 
 const HELP = [
   ['extraShots', 'pu-ammo', 'One more shot', 'Your allies send more ammunition.', `That's the most for one turn (${MAX_EXTRA_SHOTS})`],
   ['spy', 'pu-spy', 'Airplane identified', 'Your spy shows one square of a plane. Never the head.', 'No plane trails left to find'],
+  ['planeMap', 'pu-map', '🗺️ Plane map', 'She sees the whole of every plane she knocks down, for the rest of the game.',
+    (S) => (foe(S).planeMap ? 'Already on' : foe(S).pending.planeMap ? 'On its way' : 'Already on in Settings')],
 ];
 const gm = {
   html({ S }) {
@@ -15,8 +17,8 @@ const gm = {
       `<li>${title}<button data-act="unsend" data-kind="${kind}" aria-label="Cancel ${title}">✕</button></li>`));
     return `<h2>Send help to ${esc(kid.name)}</h2>
       <div class="tiles">${HELP.map(([kind, art, title, text, full]) => {
-    const ok = canSend(kind, me(S).planes, kid);
-    return `<button data-act="send" data-kind="${kind}" ${ok ? '' : 'disabled'}><img src="art/${art}.webp" alt=""><b>${title}</b><span>${ok ? text : full}</span></button>`;
+    const ok = canHelp(S, kind);
+    return `<button data-act="send" data-kind="${kind}" ${ok ? '' : 'disabled'}><img src="art/${art}.webp" alt=""><b>${title}</b><span>${ok ? text : typeof full === 'function' ? full(S) : full}</span></button>`;
   }).join('')}</div>
       <p class="note">${sent.length ? 'Arrives on the next turn:' : 'Help arrives at the start of the next turn.'}</p><ul>${sent.join('')}</ul>`;
   },

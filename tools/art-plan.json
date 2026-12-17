@@ -164,6 +164,15 @@
       "prompt": "One big magnifying glass with a chunky red handle and gold rim, its pale-blue lens held over a short curved trail of brown dog paw prints, playful toy-like, no text. Plain light-grey background."
     },
     {
+      "id": "pu-map",
+      "group": "icon",
+      "method": "generate+remove_background",
+      "model": "recraftv4_1_raster",
+      "aspect": "1:1",
+      "budgetKB": 25,
+      "prompt": "Stylised 3D animated feature-film render of one rolled-out treasure-style parchment map with curled ends, on the map one simple bold cherry-red cartoon airplane silhouette seen from above and a short curved red dotted path leading to it, chunky playful toy-like, bright warm lighting, simple and clear at small size, no text, no letters, no numbers, no watermark. Centred, isolated on a plain light-grey background."
+    },
+    {
       "id": "bg-sky",
       "group": "bg",
       "method": "generate",

@@ -1,7 +1,7 @@
 // The whole game state, its rules of play, and saving. No DOM here.
 import { shotResult, hasWon, canShoot, validLayout, planesLeft, isDown, mappedCells, idx, secureRandom, seededRandom } from './rules.js';
 import { impossibleSquares } from './hint.js';
-import { noPending, deliver, send, cancel } from './powerups.js';
+import { noPending, deliver, canSend, send, cancel } from './powerups.js';
 
 const KEY = 'battle-plane';
 export const VERSION = 1;
@@ -13,7 +13,7 @@ export const random = () => rnd();
 export const seed = (n) => { rnd = n == null ? secureRandom : seededRandom(n); };
 
 const player = (name, role, colour) => ({
-  name, role, colour, planes: [], ready: false, shots: [], revealed: [], hintGrey: [], hintsUsed: 0, pending: noPending(),
+  name, role, colour, planes: [], ready: false, shots: [], revealed: [], hintGrey: [], hintsUsed: 0, planeMap: false, pending: noPending(),
 });
 export const defaults = () => ({
   version: VERSION,
@@ -23,7 +23,7 @@ export const defaults = () => ({
   current: 0, firstPlayer: 0, turnNo: 1,
   turnStarted: false, // power-ups for this turn already handed out
   shotsLeftThisTurn: 0,
-  cards: [], // power-up cards still to show: { kind, cell? }
+  cards: [], // power-up cards still to show: { kind, n?, cell?, none? }
   lastShot: null,
   unseenResult: null, // { cell, result } of a shot whose result pop-up hasn't finished yet
   settings: { sound: false, speak: false, holdToStart: true, revealDowned: false },
@@ -52,7 +52,7 @@ export const stillFlying = (S, i) => planesLeft(S.players[i].planes, S.players[o
 // Downed planes that player i is shown in full, and the squares that adds to their enemy sky.
 // A plane whose "Plane down!" hasn't been told yet stays hidden until it has.
 const toldShots = (S, i) => S.players[i].shots.filter((s) => i !== S.current || !S.unseenResult || idx(s.cell) !== idx(S.unseenResult.cell));
-export const knownPlanes = (S, i) => (S.settings.revealDowned ? S.players[other(i)].planes.filter((p) => isDown(p, toldShots(S, i))) : []);
+export const knownPlanes = (S, i) => (S.settings.revealDowned || S.players[i].planeMap ? S.players[other(i)].planes.filter((p) => isDown(p, toldShots(S, i))) : []);
 export const mapped = (S, i) => mappedCells(knownPlanes(S, i), S.players[i].shots);
 
 // players: [{ name, role, colour }]. Whoever goes first also hides their planes first.
@@ -74,7 +74,9 @@ export function takePhone(S) {
   if (!S.turnStarted) {
     const got = deliver(foe(S).planes, p, rnd);
     S.cards = [...(got.shotsThisTurn > 1 ? [{ kind: 'extraShots', n: got.shotsThisTurn - 1 }] : []),
-      ...got.found.map((cell) => ({ kind: 'spy', cell }))];
+      ...got.found.map((cell) => ({ kind: 'spy', cell })),
+      ...(got.planeMap && !p.planeMap ? [{ kind: 'planeMap', none: !p.shots.some((s) => s.result === 'down') }] : [])];
+    p.planeMap = got.planeMap;
     S.shotsLeftThisTurn = got.shotsThisTurn;
     p.revealed = got.revealed;
     p.pending = got.pending;
@@ -131,7 +133,9 @@ export function endTurn(S) {
   S.phase = 'handover';
 }
 
-export function sendHelp(S, kind) { if (isGM(S)) foe(S).pending = send(kind, me(S).planes, foe(S)); }
+// The setting already shows whole planes, so the plane map would add nothing.
+export const canHelp = (S, kind) => isGM(S) && !(kind === 'planeMap' && S.settings.revealDowned) && canSend(kind, me(S).planes, foe(S));
+export function sendHelp(S, kind) { if (canHelp(S, kind)) foe(S).pending = send(kind, me(S).planes, foe(S)); }
 export function cancelHelp(S, kind) { if (isGM(S)) foe(S).pending = cancel(kind, foe(S)); }
 
 export const resultSeen = (S) => { S.unseenResult = null; };

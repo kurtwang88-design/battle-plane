@@ -135,6 +135,72 @@ test('B4: leaving during the winning shot hides the boards', async ({ page }, in
   await expect(page.locator('.board')).toHaveCount(2);
 });
 
+const tile = (page) => page.locator('[data-act="send"][data-kind="planeMap"]');
+// Plays the grown-up's turn, with the plane map sent.
+async function sendMap(page) {
+  await H.act(page, 'gm').click(); await tile(page).click();
+  await expect(tile(page)).toBeDisabled(); await expect(tile(page)).toContainText('On its way');
+}
+async function grownUpMisses(page) { await H.shootAt(page, (await H.missCells(page))[0]); await H.pass(page); }
+
+test('R2: plane map sent after a plane-down shows it in full, then later ones too', async ({ page }, info) => {
+  await H.open(page, info, 18); await H.ready(page); await H.takePhone(page);
+  const heads = await H.foeHeads(page);
+  await H.shootAt(page, heads[0]); await H.pass(page);
+  await expect(page.locator('.mine .eye')).toHaveCount(0);
+  await sendMap(page);
+  await page.locator('[data-act="unsend"]').click(); // cancel, then send again
+  await expect(tile(page)).toBeEnabled();
+  await tile(page).click(); await H.act(page, 'close-sheet').click();
+  await grownUpMisses(page);
+  await expect(page.locator('main')).toContainText('See whole planes!');
+  await expect(page.locator('main')).not.toContainText('Knock a plane down');
+  await page.evaluate(() => { window.__bp.fast = false; });
+  await H.act(page, 'ok').click();
+  await expect(page.locator('.pop')).toContainText('Look! The whole plane!');
+  await page.evaluate(() => { window.__bp.fast = true; });
+  await page.locator('.pop').click();
+  await expect(page.locator('.enemy .m.hit')).toHaveCount(9);
+  await expect(page.locator('.enemy .m.down')).toHaveCount(1);
+  await page.waitForFunction(() => document.querySelector('.fire') && !document.querySelector('.actions.off'));
+  for (const el of await page.locator('.enemy .sq:has(.m)').all()) await expect(el).toBeDisabled();
+  expect((await H.S(page)).players[0].shots).toHaveLength(1); // known, not shot
+  await H.shootAt(page, heads[1]); await page.waitForSelector('.done');
+  await expect(page.locator('.enemy .m.hit')).toHaveCount(18);
+  await H.pass(page);
+  await expect(page.locator('.mine .eye')).toHaveCount(18);
+  await H.act(page, 'gm').click();
+  await expect(tile(page)).toBeDisabled(); await expect(tile(page)).toContainText('Already on');
+  await H.act(page, 'close-sheet').click();
+  await grownUpMisses(page);
+  await H.shootAt(page, heads[2]);
+  await expect(page.locator('.both')).toContainText('3 shots');
+});
+
+test('R2: plane map sent before any plane-down waits for the first one', async ({ page }, info) => {
+  await H.open(page, info, 19); await H.ready(page); await H.takePhone(page);
+  await grownUpMisses(page); // her first shot, also a miss
+  await H.act(page, 'settings').click(); await page.locator('[data-key="revealDowned"]').click(); await H.act(page, 'close-sheet').click();
+  await H.act(page, 'gm').click();
+  await expect(tile(page)).toBeDisabled(); await expect(tile(page)).toContainText('Already on in Settings');
+  await H.act(page, 'close-sheet').click();
+  await H.act(page, 'settings').click(); await page.locator('[data-key="revealDowned"]').click(); await H.act(page, 'close-sheet').click();
+  await sendMap(page); await H.act(page, 'close-sheet').click();
+  await grownUpMisses(page);
+  await expect(page.locator('main')).toContainText('Knock a plane down to see it!');
+  await H.act(page, 'ok').click();
+  await expect(page.locator('.enemy .m')).toHaveCount(1);
+  // Leave during "Plane down!": the replay tells it first, and only then fills the plane in.
+  await fireAndLeave(page, (await H.foeHeads(page))[0], () => !!document.querySelector('.pop'));
+  await H.takePhone(page);
+  await expect(page.locator('.enemy .m')).toHaveCount(2);
+  await expect(page.locator('.pop')).toContainText('Plane down!'); await page.locator('.pop').click();
+  await expect(page.locator('.pop')).toContainText('Look! The whole plane!');
+  await expect(page.locator('.enemy .m')).toHaveCount(11);
+  await page.locator('.pop').click();
+  await expect(H.act(page, 'done')).toBeVisible();
+});
+
 for (const count of [1, 2, 3]) test(`R1: a full game with ${count} planes, then play again`, async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));

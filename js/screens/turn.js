@@ -1,12 +1,19 @@
 import { boardHTML } from '../board.js';
 import { esc, room, wait } from '../ui.js';
 import { me, foe, fire, canPick, useHint, endTurn, isGM, lastTurnShots, thisTurnShots, resultSeen, stillFlying, other, mapped, knownPlanes } from '../state.js';
-import { squareName, cellOf, idx, SIZE } from '../rules.js';
+import { squareName, cellOf, idx, planeCells, SIZE } from '../rules.js';
 import { line, POSE } from '../tutu.js';
 import { sound, speak } from '../fx.js';
 
-let target = null, busy = false, run = 0, popped = [];
+let target = null, busy = false, run = 0, popped = [], filled = 0;
 export const popNext = (cell) => popped.push(cell);
+// A plane shown in full lands square by square, then Tutu points it out.
+export const mapNext = (cells) => { popped.push(...cells); filled = cells.length; };
+async function lookWhole(app, n, alive) {
+  await wait(n * 40 + 700);
+  if (alive()) await app.pop('tutu-sniff', 'Look! The whole plane!');
+  return alive();
+}
 
 const SAY = { miss: 'Miss!', hit: 'Hit!', down: 'Plane down!' };
 function banner(S) {
@@ -48,8 +55,17 @@ async function tell(app, { cell, result }, alive) {
   if (!alive()) return false;
   await app.pop(POSE[result], line(result, stillFlying(S, other(S.current))), { miss: 'Miss', hit: 'Hit!', down: 'Plane down!' }[result]);
   if (!alive()) return false;
+  const had = mapped(S, S.current).length;
   resultSeen(S);
   app.commit();
+  const now = mapped(S, S.current);
+  if (S.phase === 'turn' && now.length > had) {
+    const own = new Set(planeCells(foe(S).planes.find((p) => idx(p.head) === idx(cell))).map(idx));
+    const fresh = now.filter((c) => own.has(idx(c)));
+    popped = fresh;
+    app.render();
+    if (!(await lookWhole(app, fresh.length, alive))) return false;
+  }
   if (S.phase === 'gameover') sound(S, 'win');
   else if (S.shotsLeftThisTurn > 0) await app.pop('tutu-wow', 'One more shot!');
   return alive();
@@ -110,11 +126,15 @@ export default {
         <div class="side"><div><h3>My sky</h3>${fleet(p.colour, mine, S.planeCount)}</div><div><h3>Enemy sky</h3>${fleet(o.colour, theirs, S.planeCount)}</div></div></div>
       <div class="enemy">${boardHTML({ planes: knownPlanes(S, S.current), colour: o.colour,
     shots: p.shots, revealed: p.revealed, mapped: mapped(S, S.current), grey: p.hintGrey, target, pulse: n === 0 ? thisTurnShots(S).map((s) => s.cell) : S.unseenResult ? [S.unseenResult.cell] : [], pop: popped, pickable: n > 0, label: 'Enemy sky' })}</div>
-      <div class="actions">${main}</div>`;
+      <div class="actions${busy || filled ? ' off' : ''}">${main}</div>`;
   },
   ready(app) {
+    const n = filled;
     popped = [];
-    if (app.S.unseenResult && !busy) replay(app);
+    filled = 0;
+    if (busy) return;
+    if (app.S.unseenResult) replay(app);
+    else if (n) animate(app, (alive) => lookWhole(app, n, alive));
   },
   act: {
     pick(app, el) {

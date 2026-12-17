@@ -24,7 +24,7 @@ test('300 random full games with 1, 2 and 3 planes reach game over with legal tu
       if (S.phase === 'powerups') { G.nextCard(S); continue; }
       if (S.shotsLeftThisTurn === 0) { const who = S.current; G.endTurn(S); assert.equal(S.current, 1 - who); continue; }
       if (G.me(S).role === 'kid' && G.random() < 0.3) G.useHint(S);
-      if (G.isGM(S) && G.random() < 0.3) G.sendHelp(S, G.random() < 0.5 ? 'spy' : 'extraShots');
+      if (G.isGM(S) && G.random() < 0.3) G.sendHelp(S, R.pick(['spy', 'extraShots', 'planeMap'], G.random));
       assert.ok(G.fire(S, anyCell(S)));
     }
     assert.equal(S.players.filter((p) => R.hasWon(p.shots, S.planeCount)).length, 1);
@@ -87,4 +87,36 @@ test('R3: leaving right after firing keeps the result until it has been seen', (
   G.resultSeen(S);
   assert.equal(S.unseenResult, null);
   assert.deepEqual(G.thisTurnShots(S).map((x) => x.cell), [[0, 0]]);
+});
+
+test('plane map: squares are known, not shot, and the hint never greys a real plane square', () => {
+  G.seed(8);
+  for (let g = 0; g < 150; g++) {
+    const S = begin(['kid', 'adult'], 0, 1 + (g % 3));
+    S.players[0].planeMap = true;
+    const real = new Set(S.players[1].planes.flatMap(R.planeCells).map(R.idx));
+    while (S.phase !== 'gameover') {
+      if (S.phase === 'handover') { G.takePhone(S); continue; }
+      if (S.current === 1) { S.shotsLeftThisTurn = 0; G.endTurn(S); continue; }
+      const heads = S.players[1].planes.map((p) => p.head).filter((h) => G.canPick(S, h));
+      const was = S.players[0].shots.length;
+      G.fire(S, G.random() < 0.25 ? heads[0] : anyCell(S));
+      assert.equal(S.players[0].shots.length, was + 1);
+      const last = S.players[0].shots.at(-1);
+      const total = () => new Set([...S.players[0].shots.map((s) => R.idx(s.cell)), ...G.mapped(S, 0).map(R.idx)]).size;
+      const hidden = total();
+      G.resultSeen(S);
+      if (last.result === 'down') assert.ok(total() >= hidden); else assert.equal(total(), hidden);
+      const down = S.players[1].planes.filter((p) => R.isDown(p, S.players[0].shots));
+      const seen = new Set([...S.players[0].shots.map((s) => R.idx(s.cell)), ...G.mapped(S, 0).map(R.idx)]);
+      for (const c of down.flatMap(R.planeCells)) assert.ok(seen.has(R.idx(c)));
+      S.shotsLeftThisTurn += 1;
+      for (const c of G.mapped(S, 0)) assert.equal(G.canPick(S, c), false);
+      S.shotsLeftThisTurn -= 1;
+      if (S.phase === 'gameover') break;
+      G.useHint(S);
+      for (const c of S.players[0].hintGrey) assert.ok(!real.has(R.idx(c)));
+      G.endTurn(S);
+    }
+  }
 });

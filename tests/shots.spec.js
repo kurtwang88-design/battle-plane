@@ -35,6 +35,7 @@ test('every screen fits with no scrolling', async ({ page }, info) => {
   for (const n of [1, 2, 3, 4]) { await look(`02-howto-${n}`); await H.act(page, 'next').click(); }
   await H.act(page, 'settings').click(); await look('03-settings'); await H.act(page, 'close-sheet').click();
   await H.act(page, 'setup').click(); await look('04-setup');
+  await page.locator('[data-act="count"][data-n="1"]').click(); await look('04b-setup-1'); await page.locator('[data-act="count"][data-n="3"]').click();
   await page.locator('[data-name="1"]').fill('Dad');
   await H.act(page, 'start').click(); await look('05-handover');
   await H.takePhone(page); await look('06-place-empty');
@@ -56,12 +57,17 @@ test('every screen fits with no scrolling', async ({ page }, info) => {
   await H.act(page, 'fire').click(); await page.waitForSelector('.pop'); await look('10-result-hit');
   await page.locator('.pop').click(); await page.waitForSelector('.done'); await look('11-turn-done');
   await H.pass(page); await look('12-turn-grownup', false);
-  await H.act(page, 'gm').click(); await page.locator('[data-kind="extraShots"]').click(); await page.locator('[data-act="send"][data-kind="spy"]').click(); await look('13-gm-sheet', false);
+  await H.act(page, 'gm').click(); await page.locator('[data-kind="extraShots"]').click(); await page.locator('[data-act="send"][data-kind="spy"]').click(); await page.locator('[data-act="send"][data-kind="planeMap"]').click(); await look('13-gm-sheet', false);
   await H.act(page, 'close-sheet').click(); await H.shootAt(page, await cell('miss')); await page.waitForSelector('.pop'); await look('14-result-miss'); await page.locator('.pop').click();
-  await H.pass(page); await page.waitForTimeout(1500); await look('15-card-ammo'); await H.act(page, 'ok').click(); await page.waitForTimeout(1500); await look('16-card-spy'); await H.act(page, 'ok').click(); await look('17-turn-extra');
+  await H.pass(page); await page.waitForTimeout(1500); await look('15-card-ammo'); await H.act(page, 'ok').click(); await page.waitForTimeout(1500); await look('16-card-spy'); await H.act(page, 'ok').click(); await page.waitForTimeout(1000); await look('16b-card-map'); await H.act(page, 'ok').click(); await look('17-turn-extra');
   await page.evaluate(() => { window.__bp.fast = true; });
   const heads = async () => (await H.foeHeads(page))[0] && page.evaluate(() => { const { S } = window.__bp; const me = S.players[S.current]; return S.players[1 - S.current].planes.map((p) => p.head).find((h) => !me.shots.some((s) => `${s.cell}` === `${h}`)); });
-  await H.shootAt(page, await heads()); await page.waitForSelector('.fire'); await H.shootAt(page, await heads());
+  await page.evaluate(() => { window.__bp.fast = false; });
+  await H.shootAt(page, await heads());
+  await page.locator('.pop', { hasText: 'Look! The whole plane!' }).waitFor(); await look('16c-whole-plane');
+  await page.evaluate(() => { window.__bp.fast = true; });
+  await page.waitForFunction(() => !document.querySelector('.pop') && document.querySelector('.fire') && !document.querySelector('.actions.off')); await look('17b-turn-whole-plane');
+  await H.shootAt(page, await heads());
   if (!(await page.locator('#app').getAttribute('class')).includes('gameover')) {
     await page.waitForFunction(() => !document.querySelector('.actions.off') && !document.querySelector('.pop'));
     if ((await H.S(page)).phase !== 'gameover') { await H.pass(page); await H.shootAt(page, await cell('miss')); await H.pass(page); await H.shootAt(page, await heads()); }

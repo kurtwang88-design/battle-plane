@@ -38,6 +38,7 @@ const ASSETS = [
   "./art/plane-top-blue.webp",
   "./art/plane-top-red.webp",
   "./art/pu-ammo.webp",
+  "./art/pu-map.webp",
   "./art/pu-spy.webp",
   "./art/tutu-cheer.webp",
   "./art/tutu-shrug.webp",

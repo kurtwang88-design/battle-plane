@@ -1,9 +1,9 @@
 // ✨ GM power-ups (PRD §5.2). `kid` is the receiving player, `planes` the grown-up's own planes.
-// kid: { shots, revealed, pending: { extraShots, spy } }. Functions return new values, never mutate.
+// kid: { shots, revealed, planeMap, pending: { extraShots, spy, planeMap } }. Functions return new values, never mutate.
 import { planeCells, idx, isDown, pick, secureRandom } from './rules.js';
 
 export const MAX_EXTRA_SHOTS = 3;
-export const noPending = () => ({ extraShots: 0, spy: 0 });
+export const noPending = () => ({ extraShots: 0, spy: 0, planeMap: 0 });
 
 // Non-head squares of planes still flying that the kid doesn't know yet.
 export function spyPool(planes, kid) {
@@ -16,6 +16,7 @@ export function spyPool(planes, kid) {
 export function canSend(kind, planes, kid) {
   if (kind === 'extraShots') return kid.pending.extraShots < MAX_EXTRA_SHOTS;
   if (kind === 'spy') return spyPool(planes, kid).length > kid.pending.spy;
+  if (kind === 'planeMap') return !kid.planeMap && !kid.pending.planeMap; // once per game
   return false;
 }
 
@@ -28,7 +29,8 @@ export function cancel(kind, kid) {
   return { ...kid.pending, [kind]: Math.max(0, kid.pending[kind] - 1) };
 }
 
-// At the start of the kid's turn: how many shots she has, and which squares the spy shows.
+// At the start of the kid's turn: how many shots she has, which squares the spy shows,
+// and whether she has the plane map (for the rest of the game).
 export function deliver(planes, kid, rnd = secureRandom) {
   const found = [];
   for (let i = 0; i < kid.pending.spy; i++) {
@@ -40,6 +42,7 @@ export function deliver(planes, kid, rnd = secureRandom) {
     shotsThisTurn: 1 + Math.min(kid.pending.extraShots, MAX_EXTRA_SHOTS),
     found,
     revealed: [...kid.revealed, ...found],
+    planeMap: kid.planeMap || kid.pending.planeMap > 0,
     pending: noPending(),
   };
 }

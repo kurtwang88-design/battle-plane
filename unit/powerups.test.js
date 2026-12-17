@@ -17,7 +17,7 @@ test('one more shot: +1 per press, at most +3, cancel works', () => {
   kid = { ...kid, pending: P.cancel('extraShots', kid) };
   const got = P.deliver(LAYOUT, kid);
   assert.equal(got.shotsThisTurn, 3);
-  assert.deepEqual(got.pending, { extraShots: 0, spy: 0 });
+  assert.deepEqual(got.pending, { extraShots: 0, spy: 0, planeMap: 0 });
   assert.equal(P.deliver(LAYOUT, kidWith()).shotsThisTurn, 1);
   assert.deepEqual(P.cancel('spy', kidWith()), P.noPending());
 });
@@ -57,4 +57,20 @@ test('the spy is disabled exactly when its pool is empty, counting pending ones'
   assert.equal(P.canSend('spy', LAYOUT, { ...oneLeft, revealed: got.revealed }), false);
   // two planes down: only the third plane's 9 squares are left
   assert.equal(P.spyPool(LAYOUT, kidWith({ shots: [shot([0, 2]), shot([0, 7])] })).length, 9);
+});
+
+test('plane map: once per game, cancel works while pending, stays on', () => {
+  let kid = kidWith({ planeMap: false });
+  kid = { ...kid, pending: P.send('planeMap', LAYOUT, kid) };
+  assert.equal(kid.pending.planeMap, 1);
+  assert.equal(P.canSend('planeMap', LAYOUT, kid), false);
+  assert.equal(P.send('planeMap', LAYOUT, kid).planeMap, 1);
+  assert.equal(P.cancel('planeMap', kid).planeMap, 0);
+  const got = P.deliver(LAYOUT, kid);
+  assert.equal(got.planeMap, true);
+  assert.equal(got.pending.planeMap, 0);
+  const on = kidWith({ planeMap: true });
+  assert.equal(P.canSend('planeMap', LAYOUT, on), false);
+  assert.equal(P.deliver(LAYOUT, on).planeMap, true);
+  assert.equal(P.deliver(LAYOUT, kidWith({ planeMap: false })).planeMap, false);
 });
